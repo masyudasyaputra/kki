@@ -19,9 +19,7 @@
             <div x-show="level === 'pengcab'"><x-input-label for="appointment-city" value="Kabupaten / kota *" /><select id="appointment-city" name="city_id" x-model="city" :required="level === 'pengcab'" :disabled="level !== 'pengcab'" class="w-full rounded-lg border-slate-300"><option value="">Pilih kabupaten / kota</option><template x-for="item in cities.filter(item => String(item.province_id) === province)" :key="item.id"><option :value="String(item.id)" :selected="String(item.id) === city" x-text="item.name"></option></template></select></div>
             <div><x-input-label for="appointment-sk" value="Nomor SK *" /><x-text-input id="appointment-sk" name="sk_number" :value="old('sk_number', $appointment?->sk_number)" required maxlength="100" /></div>
             <div><x-input-label for="appointment-expiry" value="Masa bakti hingga *" /><x-text-input id="appointment-expiry" name="sk_expiry_date" type="date" :value="old('sk_expiry_date', $appointment?->sk_expiry_date)" required /></div>
-            <div class="sm:col-span-2"><x-input-label for="appointment-document" value="Dokumen SK (PDF/JPG/PNG, maksimal 10 MB)" /><input id="appointment-document" name="sk_document" type="file" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 block w-full text-sm" />
-                @if($appointment?->sk_document_path)<a class="text-sm underline" href="{{ route('admin.sk-documents.show', ['entity' => 'official', 'id' => $appointment->id]) }}">Lihat SK tersimpan</a><p class="text-xs text-slate-500">Kosongkan unggahan untuk mempertahankan dokumen.</p>@endif
-            </div>
+            <div class="sm:col-span-2"><x-sk-document-upload entity="official" :record="$appointment" label="Unggah / ganti dokumen SK Pengurus" /></div>
         </div>
         <button class="btn btn-primary" type="submit">{{ $appointment ? 'Simpan penetapan pengurus' : 'Tetapkan sebagai pengurus' }}</button>
     </form>

@@ -77,6 +77,9 @@ class OfficialAppointmentTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'pengcab', 'is_active' => 1, 'province_id' => 1, 'city_id' => 1]);
         $official = Official::where('user_id', $user->id)->firstOrFail();
         Storage::disk('local')->assertExists($official->sk_document_path);
+        $this->get(route('admin.officials.create', ['user_id' => $user->id]))->assertOk()
+            ->assertSee('title="Preview SK pengurus"', false)
+            ->assertSee('#view=FitH&amp;navpanes=0&amp;pagemode=none', false);
         $path = $official->sk_document_path;
         $this->post(route('admin.users.appoint', $user), $this->payload(['position' => 'Bendahara']))->assertRedirect();
         $this->assertDatabaseCount('officials', 1);
