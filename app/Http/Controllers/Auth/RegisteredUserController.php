@@ -78,8 +78,9 @@ class RegisteredUserController extends Controller
             'district' => ['nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:2000'],
             'dojo_id' => ['nullable', 'integer', Rule::exists('dojos', 'id')->where('city_id', $request->input('city_id'))],
-            'belt_level_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('belt_levels', 'id')->where('is_active', true)],
+            'belt_level_id' => [Rule::requiredIf(!$isOfficial), 'nullable', 'integer', \Illuminate\Validation\Rule::exists('belt_levels', 'id')->where('is_active', true)],
         ], [
+            'belt_level_id.required' => 'Pilih tingkat sabuk untuk pendaftaran karateka.',
             'belt_diploma.required' => 'Unggah ijazah sabuk untuk pendaftaran anggota.',
             'belt_diploma.mimes' => 'Ijazah harus berupa PDF, JPG, atau PNG.',
             'belt_diploma.max' => 'Ukuran ijazah maksimal 10 MB.',

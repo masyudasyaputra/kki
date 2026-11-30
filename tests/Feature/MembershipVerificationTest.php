@@ -78,6 +78,11 @@ class MembershipVerificationTest extends TestCase
         $actor = $this->actor('verifikator_anggota_pb');
         $this->actingAs($actor)->get(route('admin.verifications.show', $member))->assertOk()->assertSee('Buka ijazah sabuk');
         $this->get(route('profile.belt-diploma', $member))->assertOk();
+        $this->actingAs($this->actor('pengcab'))->get(route('admin.members.show', $member))
+            ->assertOk()->assertSee('title="Preview ijazah sabuk', false)->assertSee('Wilayah keanggotaan');
+        $this->get(route('profile.belt-diploma', $member))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($this->actor('pengcab', 2, 3))->get(route('profile.belt-diploma', $member))->assertForbidden();
+        $this->actingAs($actor);
         $this->post(route('admin.verifications.store', $member), $this->decision($member))->assertSessionHasErrors('checked');
         $this->post(route('admin.verifications.store', $member), $this->decision($member,
             ['checked' => array_merge(MembershipReview::FIELDS, ['belt_diploma'])]))->assertSessionHasNoErrors();

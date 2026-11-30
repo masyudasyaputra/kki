@@ -21,8 +21,25 @@
             <div class="member-detail-column"><x-member-detail-section title="Alamat dan kontak" section="contact" tab="personal" :member="$member" :options="$editOptions" :items="['WhatsApp' => $member->whatsapp, 'Email' => $member->email, 'Alamat' => $member->address, 'Kecamatan' => $member->district, 'Kabupaten / kota' => $member->city?->name, 'Provinsi' => $member->province?->name]" /></div>
         </div>
         <div id="panel-membership" role="tabpanel" aria-labelledby="tab-membership" x-show="tab === 'membership'" x-cloak class="member-detail-grid">
+            <div class="member-detail-column">
             <x-member-detail-section title="Data keanggotaan" section="training" tab="membership" :member="$member" :options="$editOptions" :items="['Nomor anggota' => $member->member_number, 'Dojo' => $member->dojo?->name, 'Tingkat sabuk' => $member->beltLevel?->display_name, 'Pelatih awal' => $member->first_coach, 'Tanggal terdaftar' => $member->created_at?->format('d/m/Y')]" />
             <x-member-detail-section title="Wilayah keanggotaan" section="region" tab="membership" :member="$member" :options="$editOptions" :items="['Provinsi' => $member->province?->name, 'Kabupaten / kota' => $member->city?->name, 'Kecamatan' => $member->district]" />
+            </div>
+            <section class="member-detail-section">
+                <div class="member-detail-section-heading"><h2>Ijazah sabuk</h2></div>
+                @if($member->belt_diploma_path)
+                    @php($diplomaUrl = route('profile.belt-diploma', $member))
+                    @if(strtolower(pathinfo($member->belt_diploma_path, PATHINFO_EXTENSION)) === 'pdf')
+                        <iframe src="{{ $diplomaUrl }}" title="Preview ijazah sabuk {{ $member->name }}" loading="lazy" style="display:block;width:100%;height:600px;border:0;border-radius:8px"></iframe>
+                    @else
+                        <img src="{{ $diplomaUrl }}" alt="Ijazah sabuk {{ $member->name }}" loading="lazy" style="display:block;width:100%;max-height:600px;object-fit:contain;border-radius:8px" />
+                    @endif
+                    <a href="{{ $diplomaUrl }}" target="_blank" rel="noopener" class="btn btn-secondary mt-4">Buka ijazah sabuk</a>
+                    <p class="member-detail-note">Jika preview tidak tampil, gunakan tombol Buka ijazah sabuk.</p>
+                @else
+                    <p class="member-detail-note">Belum ada lampiran ijazah sabuk.</p>
+                @endif
+            </section>
         </div>
         <div id="panel-card" role="tabpanel" aria-labelledby="tab-card" x-show="tab === 'card'" x-cloak class="member-detail-card-panel">
             @include('member.card', ['user' => $member, 'showMemberDetails' => false])

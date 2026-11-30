@@ -96,9 +96,17 @@ class ProfileController extends Controller
     public function beltDiploma(Request $request, \App\Models\User $member)
     {
         if ($request->user()->id !== $member->id) {
-            abort_unless(app(\App\Services\MembershipReview::class)->members($request->user())->whereKey($member->id)->exists(), 403);
+            $actor = $request->user();
+            $role = collect(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'admin_dojo'])
+                ->first(fn ($candidate) => $actor->hasRole($candidate));
+            if ($role) {
+                $role = ['admin_pengprov' => 'pengprov', 'admin_pengcab' => 'pengcab'][$role] ?? $role;
+                abort_unless(app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members()->whereKey($member->id)->exists(), 403);
+            } else {
+                abort_unless(app(\App\Services\MembershipReview::class)->members($actor)->whereKey($member->id)->exists(), 403);
+            }
         }
         abort_unless($member->belt_diploma_path && Storage::disk('local')->exists($member->belt_diploma_path), 404);
-        return response()->file(Storage::disk('local')->path($member->belt_diploma_path), ['X-Content-Type-Options' => 'nosniff']);
+        return response()->file(Storage::disk('local')->path($member->belt_diploma_path), ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store'])->setPrivate();
     }
 }

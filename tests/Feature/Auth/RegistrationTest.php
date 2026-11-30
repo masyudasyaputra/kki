@@ -65,6 +65,7 @@ class RegistrationTest extends TestCase
             $table->string('name');
             $table->integer('order');
         });
+        \Illuminate\Support\Facades\DB::table('belt_levels')->insert(['id' => 100, 'name' => 'Putih', 'order' => 0, 'is_active' => true]);
         (require database_path('migrations/2026_11_18_000002_add_privacy_center.php'))->up();
     }
 
@@ -77,7 +78,7 @@ class RegistrationTest extends TestCase
         $this->post('/register', $data)->assertSessionHasErrors('belt_diploma');
         foreach ([\Illuminate\Http\UploadedFile::fake()->create('script.txt', 10, 'text/plain'),
             \Illuminate\Http\UploadedFile::fake()->create('large.pdf', 10241, 'application/pdf')] as $file) {
-            $this->post('/register', $data + ['belt_diploma' => $file])->assertSessionHasErrors('belt_diploma');
+            $this->post('/register', $data + ['belt_level_id' => 100, 'belt_diploma' => $file])->assertSessionHasErrors('belt_diploma');
         }
         $this->assertGuest();
         $this->assertDatabaseCount('users', 0);
@@ -91,9 +92,19 @@ class RegistrationTest extends TestCase
         $response->assertSee('Pengurus Non-Karateka');
     }
 
+    public function test_karateka_registration_requires_a_belt_level(): void
+    {
+        $this->post('/register', ['name' => 'Tanpa Sabuk', 'email' => 'no-belt@example.test',
+            'password' => 'Password123!', 'password_confirmation' => 'Password123!',
+            'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf')])
+            ->assertSessionHasErrors('belt_level_id');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_registration_records_directory_permission(): void
     {
-        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Consent Member', 'email' => 'consent@example.test',
+        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Consent Member', 'email' => 'consent@example.test',
             'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'directory_consent' => 1])->assertSessionHasNoErrors();
         $user = \App\Models\User::where('email', 'consent@example.test')->firstOrFail();
         $this->assertTrue($user->public_directory_consent);
@@ -102,14 +113,14 @@ class RegistrationTest extends TestCase
 
     public function test_registration_without_permission_keeps_directory_hidden(): void
     {
-        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Private Member', 'email' => 'private@example.test',
+        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Private Member', 'email' => 'private@example.test',
             'password' => 'Password123!', 'password_confirmation' => 'Password123!'])->assertSessionHasNoErrors();
         $this->assertFalse(\App\Models\User::where('email', 'private@example.test')->firstOrFail()->public_directory_consent);
     }
 
     public function test_new_users_can_register(): void
     {
-        $response = $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
+        $response = $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -145,7 +156,7 @@ class RegistrationTest extends TestCase
 
     public function test_official_registration_requires_a_position(): void
     {
-        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
+        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
             'registration_type' => 'official', 'name' => 'Pengurus',
             'email' => 'pengurus@example.com', 'password' => 'password',
             'password_confirmation' => 'password',
