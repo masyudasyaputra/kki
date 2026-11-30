@@ -36,6 +36,14 @@ class OfficialController extends Controller
         return view('admin.officials.index', compact('officials'));
     }
 
+    public function show(Official $official)
+    {
+        $this->authorizeOfficial($official);
+        $official->load(['province', 'city', 'user']);
+
+        return response()->view('admin.officials.show', compact('official'))->header('Cache-Control', 'private, no-store');
+    }
+
     public function create(Request $request)
     {
         $national = RoleAccess::nationalOfficials($request->user());

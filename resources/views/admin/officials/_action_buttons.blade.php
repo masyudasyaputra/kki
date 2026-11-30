@@ -1,3 +1,4 @@
+<x-action-button href="{{ route('admin.officials.show', $official->id) }}" icon="view" label="Lihat" />
 {{-- Tombol Edit --}}
 <x-action-button href="{{ route('admin.officials.edit', $official->id) }}" icon="edit" label="Edit" />
 

@@ -77,6 +77,10 @@ class OfficialAppointmentTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'role' => 'pengcab', 'is_active' => 1, 'province_id' => 1, 'city_id' => 1]);
         $official = Official::where('user_id', $user->id)->firstOrFail();
         Storage::disk('local')->assertExists($official->sk_document_path);
+        $this->get(route('admin.officials.index'))->assertOk()->assertSee(route('admin.officials.show', $official), false);
+        $this->get(route('admin.officials.show', $official))->assertOk()
+            ->assertSee('Detail Pengurus')->assertSee($official->name)->assertSee($official->sk_number)
+            ->assertSee('Wilayah tugas')->assertSee('title="Preview SK pengurus"', false);
         $this->get(route('admin.officials.create', ['user_id' => $user->id]))->assertOk()
             ->assertSee('title="Preview SK pengurus"', false)
             ->assertSee('#view=FitH&amp;navpanes=0&amp;pagemode=none', false);
@@ -251,6 +255,7 @@ class OfficialAppointmentTest extends TestCase
         $this->actingAs($central)->post(route('admin.users.appoint', $outside), $this->payload(['level' => 'pusat', 'province_id' => null, 'city_id' => null]))->assertSessionHasNoErrors();
         $this->assertSame('pb', $outside->fresh()->role);
         $this->actingAs($branch)->get(route('admin.officials.edit', $outside->official))->assertForbidden();
+        $this->get(route('admin.officials.show', $outside->official))->assertForbidden();
     }
 
     public function test_number_migration_updates_automatic_ids_and_preserves_manual_ids(): void
