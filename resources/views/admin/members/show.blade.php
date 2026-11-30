@@ -30,7 +30,7 @@
                 @if($member->belt_diploma_path)
                     @php($diplomaUrl = route('profile.belt-diploma', $member))
                     @if(strtolower(pathinfo($member->belt_diploma_path, PATHINFO_EXTENSION)) === 'pdf')
-                        <iframe src="{{ $diplomaUrl }}" title="Preview ijazah sabuk {{ $member->name }}" loading="lazy" style="display:block;width:100%;height:600px;border:0;border-radius:8px"></iframe>
+                        <iframe src="{{ $diplomaUrl }}#view=FitH&amp;navpanes=0&amp;pagemode=none" title="Preview ijazah sabuk {{ $member->name }}" loading="lazy" style="display:block;width:100%;height:600px;border:0;border-radius:8px"></iframe>
                     @else
                         <img src="{{ $diplomaUrl }}" alt="Ijazah sabuk {{ $member->name }}" loading="lazy" style="display:block;width:100%;max-height:600px;object-fit:contain;border-radius:8px" />
                     @endif
