@@ -62,7 +62,7 @@ class MembershipVerificationController extends Controller
                 throw ValidationException::withMessages(['status' => 'Pendaftaran ini sudah diperiksa. Muat ulang untuk melihat keputusan terbaru.']);
             }
             abort_if($member->id === $request->user()->id, 403);
-            if ($data['status'] === 'approved' && $member->requested_belt_level_id) {
+            if ($data['status'] === 'approved' && ($member->requested_belt_level_id || $member->belt_diploma_path)) {
                 if (!in_array('belt_diploma', $data['checked'] ?? []) || !$member->belt_diploma_path || !\Illuminate\Support\Facades\Storage::disk('local')->exists($member->belt_diploma_path)) {
                     throw ValidationException::withMessages(['checked' => 'Buka dan periksa ijazah sabuk, lalu centang bukti ijazah sebelum menyetujui.']);
                 }

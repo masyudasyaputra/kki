@@ -63,6 +63,7 @@ class RegisteredUserController extends Controller
             $request->merge(['whatsapp' => $phone]);
         }
         $data = $request->validate([
+            'belt_diploma' => [$isOfficial ? 'exclude' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'directory_consent' => ['nullable', 'boolean'],
             'registration_type' => ['required', Rule::in(['karateka', 'official'])],
             'requested_position' => [Rule::requiredIf($isOfficial), 'nullable', 'string', 'max:255'],
@@ -79,35 +80,49 @@ class RegisteredUserController extends Controller
             'dojo_id' => ['nullable', 'integer', Rule::exists('dojos', 'id')->where('city_id', $request->input('city_id'))],
             'belt_level_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('belt_levels', 'id')->where('is_active', true)],
         ], [
+            'belt_diploma.required' => 'Unggah ijazah sabuk untuk pendaftaran anggota.',
+            'belt_diploma.mimes' => 'Ijazah harus berupa PDF, JPG, atau PNG.',
+            'belt_diploma.max' => 'Ukuran ijazah maksimal 10 MB.',
             'province_id.required_with' => 'Pilih provinsi untuk cabang yang dipilih.',
             'city_id.required_with' => 'Pilih kabupaten / kota untuk dojo yang dipilih.',
             'city_id.exists' => 'Cabang harus sesuai dengan provinsi yang dipilih.',
             'dojo_id.exists' => 'Dojo harus sesuai dengan kabupaten / kota yang dipilih.',
         ]);
-        $user = DB::transaction(function () use ($data, $identity) {
-            $user = User::create([
-                'registration_type' => $data['registration_type'],
-                'requested_position' => $data['registration_type'] === 'official' ? $data['requested_position'] : null,
-                'name' => $data['name'], 'email' => $data['email'], 'parent_name' => $data['parent_name'] ?? null,
-                'whatsapp' => $data['whatsapp'] ?? null, 'password' => Hash::make($data['password'] ?? Str::random(64)),
-                'province_id' => $data['province_id'] ?? null, 'city_id' => $data['city_id'] ?? null,
-                'district' => $data['district'] ?? null,
-                'address' => $data['address'] ?? null,
-                'first_coach' => $data['first_coach'] ?? null,
-                'dojo_id' => $data['dojo_id'] ?? null, 'belt_level_id' => $data['belt_level_id'] ?? null,
-                'role' => 'member', 'positions' => ['member'], 'roles' => [], 'is_active' => false, 'google_id' => $identity['id'] ?? null,
-            ]);
-            if ($identity) {
-                $user->forceFill(['email_verified_at' => now()])->save();
-            }
+        $diplomaPath = null;
+        try {
+            $user = DB::transaction(function () use ($data, $identity, &$diplomaPath) {
+                $user = User::create([
+                    'registration_type' => $data['registration_type'],
+                    'requested_position' => $data['registration_type'] === 'official' ? $data['requested_position'] : null,
+                    'name' => $data['name'], 'email' => $data['email'], 'parent_name' => $data['parent_name'] ?? null,
+                    'whatsapp' => $data['whatsapp'] ?? null, 'password' => Hash::make($data['password'] ?? Str::random(64)),
+                    'province_id' => $data['province_id'] ?? null, 'city_id' => $data['city_id'] ?? null,
+                    'district' => $data['district'] ?? null,
+                    'address' => $data['address'] ?? null,
+                    'first_coach' => $data['first_coach'] ?? null,
+                    'dojo_id' => $data['dojo_id'] ?? null, 'belt_level_id' => $data['belt_level_id'] ?? null,
+                    'role' => 'member', 'positions' => ['member'], 'roles' => [], 'is_active' => false, 'google_id' => $identity['id'] ?? null,
+                ]);
+                if (isset($data['belt_diploma'])) {
+                    $diplomaPath = $data['belt_diploma']->store('belt-diplomas/'.$user->id, 'local');
+                    if (!$diplomaPath) throw new \RuntimeException('Ijazah gagal disimpan.');
+                    $user->forceFill(['belt_diploma_path' => $diplomaPath])->save();
+                }
+                if ($identity) {
+                    $user->forceFill(['email_verified_at' => now()])->save();
+                }
 
-            $consent = (bool) ($data['directory_consent'] ?? false);
-            $user->forceFill(['public_directory_consent' => $consent])->save();
-            DB::table('privacy_events')->insert(['user_id' => $user->id, 'directory_consent' => $consent,
-                'policy_version' => \App\Http\Controllers\PrivacyController::VERSION, 'created_at' => now()]);
+                $consent = (bool) ($data['directory_consent'] ?? false);
+                $user->forceFill(['public_directory_consent' => $consent])->save();
+                DB::table('privacy_events')->insert(['user_id' => $user->id, 'directory_consent' => $consent,
+                    'policy_version' => \App\Http\Controllers\PrivacyController::VERSION, 'created_at' => now()]);
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (\Throwable $exception) {
+            if ($diplomaPath) \Illuminate\Support\Facades\Storage::disk('local')->delete($diplomaPath);
+            throw $exception;
+        }
         $request->session()->forget('google_signup');
         event(new Registered($user));
         Auth::login($user);

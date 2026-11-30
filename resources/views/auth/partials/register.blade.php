@@ -7,7 +7,7 @@
         <div class="auth-divider">atau daftar dengan email</div>
     @endif
     <p class="registration-hint"><span aria-hidden="true">*</span> Isian wajib. Data latihan dan wilayah boleh dilengkapi nanti.</p>
-    <form method="POST" action="{{ route('register', request()->boolean('_auth_modal') ? ['_auth_modal' => 1] : [], false) }}" data-auth-redirect="{{ route('dashboard', [], false) }}" class="auth-form registration-form" x-data="{
+    <form method="POST" enctype="multipart/form-data" action="{{ route('register', request()->boolean('_auth_modal') ? ['_auth_modal' => 1] : [], false) }}" data-auth-redirect="{{ route('dashboard', [], false) }}" class="auth-form registration-form" x-data="{
         registrationType: @js(old('registration_type', 'karateka')),
         province: @js((string) old('province_id', '')), city: @js((string) old('city_id', '')), dojo: @js((string) old('dojo_id', '')),
         district: @js((string) old('district', '')), districtOpen: false, districtActiveIndex: -1,
@@ -66,6 +66,12 @@
                 <div><x-input-label for="email" value="Alamat email *" /><x-text-input id="email" name="email" type="email" :value="old('email', $googleIdentity['email'] ?? '')" :readonly="(bool) $googleIdentity" required autocomplete="email" placeholder="nama@email.com" /></div>
             </div>
         </fieldset>
+        <div x-show="registrationType === 'karateka'">
+            <x-input-label for="belt_diploma" value="Ijazah bukti tingkat sabuk *" />
+            <input id="belt_diploma" name="belt_diploma" type="file" accept=".pdf,.jpg,.jpeg,.png" x-bind:required="registrationType === 'karateka'" x-bind:disabled="registrationType !== 'karateka'" aria-describedby="belt-diploma-help" />
+            <p id="belt-diploma-help" class="mt-1 text-xs text-slate-500">Wajib untuk pendaftaran karateka. PDF, JPG, atau PNG maksimal 10 MB. Ijazah diperiksa oleh admin. Jika formulir gagal dikirim, pilih kembali berkas ijazah.</p>
+            <x-input-error :messages="$errors->get('belt_diploma')" class="mt-1" />
+        </div>
         @php($expandTraining = collect(['province_id','city_id','district','dojo_id','belt_level_id','first_coach','address'])->contains(fn($key) => filled(old($key)) || $errors->has($key)))
         <details class="registration-optional" @if($expandTraining) open @endif>
             <summary><span><span class="registration-step">02</span><span><strong x-text="registrationType === 'official' ? 'Wilayah tugas & alamat' : 'Wilayah & latihan'">Wilayah & latihan</strong><small x-text="registrationType === 'official' ? 'Provinsi, kabupaten / kota, dan alamat' : 'Provinsi, dojo, sabuk, dan alamat'">Provinsi, dojo, sabuk, dan alamat</small></span></span><span class="registration-optional-label">Opsional <span class="registration-chevron" aria-hidden="true">⌄</span></span></summary>

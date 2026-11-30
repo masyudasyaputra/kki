@@ -20,7 +20,7 @@
                 <div class="vr-panel-heading"><div><h2>Data pendaftaran</h2><p>{{ $pending ? 'Periksa dan centang setiap data sebelum menyetujui.' : 'Data anggota saat ini. Keputusan sebelumnya tersimpan di riwayat.' }}</p></div>@if($pending)<span class="vr-check-count" aria-live="polite"><strong x-text="checked.length">{{ count(old('checked', [])) }}</strong>/{{ count($fields) }} diperiksa</span>@else<span class="vr-field-count">{{ count($fields) }} data</span>@endif</div>
                 @if($pending)<div class="px-4 py-3"><x-verification-select-all /></div>@endif
                 <div class="vr-data-grid">
-                    @if($member->requested_belt_level_id && $member->belt_diploma_path)
+                    @if($member->belt_diploma_path)
                         <div class="p-4"><p class="text-sm">Sabuk tercatat: {{ $member->beltLevel?->display_name ?? 'Belum diisi' }}</p><a href="{{ route('profile.belt-diploma', $member) }}" target="_blank" rel="noopener" class="btn btn-secondary mt-2">Buka ijazah sabuk</a></div>
                     @endif
                     @foreach($fields as $key => [$label, $value])

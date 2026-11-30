@@ -64,6 +64,29 @@ class MembershipVerificationTest extends TestCase
             'province_id' => $province, 'city_id' => $city, 'district' => 'Medan Johor'])->fresh();
     }
 
+    public function test_initial_diploma_requires_review_and_remains_accessible_after_approval(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('belt_diploma_path')->nullable();
+            $table->integer('requested_belt_level_id')->nullable();
+        });
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $member = $this->member();
+        $path = 'belt-diplomas/'.$member->id.'/ijazah.pdf';
+        \Illuminate\Support\Facades\Storage::disk('local')->put($path, '%PDF-1.4 test');
+        $member->forceFill(['belt_diploma_path' => $path])->save();
+        $actor = $this->actor('verifikator_anggota_pb');
+        $this->actingAs($actor)->get(route('admin.verifications.show', $member))->assertOk()->assertSee('Buka ijazah sabuk');
+        $this->get(route('profile.belt-diploma', $member))->assertOk();
+        $this->post(route('admin.verifications.store', $member), $this->decision($member))->assertSessionHasErrors('checked');
+        $this->post(route('admin.verifications.store', $member), $this->decision($member,
+            ['checked' => array_merge(MembershipReview::FIELDS, ['belt_diploma'])]))->assertSessionHasNoErrors();
+        $this->assertSame('approved', $member->fresh()->verification_status);
+        $this->get(route('admin.verifications.show', $member))->assertOk()->assertSee('Buka ijazah sabuk');
+        $this->get(route('profile.belt-diploma', $member))->assertOk();
+        $this->actingAs($this->member(2, 3))->get(route('profile.belt-diploma', $member))->assertForbidden();
+    }
+
     public function test_super_admin_registration_form_lists_all_provinces_and_scoped_options(): void
     {
         Schema::table('belt_levels', fn (Blueprint $table) => $table->integer('order')->default(0));

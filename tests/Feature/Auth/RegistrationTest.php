@@ -14,11 +14,13 @@ class RegistrationTest extends TestCase
         parent::setUp();
         config(['database.default' => 'public_auth_test', 'database.connections.public_auth_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
             'services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
+        \Illuminate\Support\Facades\Storage::fake('local');
         Http::preventStrayRequests();
         Event::fake([Registered::class]);
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('belt_diploma_path')->nullable();
             $table->string('registration_type')->default('karateka');
             $table->string('requested_position')->nullable();
             $table->string('email')->unique();
@@ -68,6 +70,19 @@ class RegistrationTest extends TestCase
 
 
 
+    public function test_registration_requires_a_valid_diploma(): void
+    {
+        $data = ['name' => 'Anggota', 'email' => 'ijazah@example.test',
+            'password' => 'Password123!', 'password_confirmation' => 'Password123!'];
+        $this->post('/register', $data)->assertSessionHasErrors('belt_diploma');
+        foreach ([\Illuminate\Http\UploadedFile::fake()->create('script.txt', 10, 'text/plain'),
+            \Illuminate\Http\UploadedFile::fake()->create('large.pdf', 10241, 'application/pdf')] as $file) {
+            $this->post('/register', $data + ['belt_diploma' => $file])->assertSessionHasErrors('belt_diploma');
+        }
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+    }
+
     public function test_registration_screen_can_be_rendered(): void
     {
         $response = $this->get('/register?_auth_modal=1');
@@ -78,7 +93,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_records_directory_permission(): void
     {
-        $this->post('/register', ['name' => 'Consent Member', 'email' => 'consent@example.test',
+        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Consent Member', 'email' => 'consent@example.test',
             'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'directory_consent' => 1])->assertSessionHasNoErrors();
         $user = \App\Models\User::where('email', 'consent@example.test')->firstOrFail();
         $this->assertTrue($user->public_directory_consent);
@@ -87,14 +102,14 @@ class RegistrationTest extends TestCase
 
     public function test_registration_without_permission_keeps_directory_hidden(): void
     {
-        $this->post('/register', ['name' => 'Private Member', 'email' => 'private@example.test',
+        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Private Member', 'email' => 'private@example.test',
             'password' => 'Password123!', 'password_confirmation' => 'Password123!'])->assertSessionHasNoErrors();
         $this->assertFalse(\App\Models\User::where('email', 'private@example.test')->firstOrFail()->public_directory_consent);
     }
 
     public function test_new_users_can_register(): void
     {
-        $response = $this->post('/register', [
+        $response = $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -103,6 +118,8 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('member.dashboard', absolute: false));
+        $member = \App\Models\User::where('email', 'test@example.com')->firstOrFail();
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($member->belt_diploma_path);
     }
 
     public function test_official_registration_does_not_grant_privileged_access_or_store_training_data(): void
@@ -128,7 +145,7 @@ class RegistrationTest extends TestCase
 
     public function test_official_registration_requires_a_position(): void
     {
-        $this->post('/register', [
+        $this->post('/register', ['belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
             'registration_type' => 'official', 'name' => 'Pengurus',
             'email' => 'pengurus@example.com', 'password' => 'password',
             'password_confirmation' => 'password',

@@ -77,7 +77,7 @@ class MembershipReview
             'first_coach' => ['Pelatih awal', $member->first_coach],
             'belt_level_id' => [$member->requested_belt_level_id ? 'Tingkat sabuk yang diajukan' : 'Tingkat sabuk', $member->requested_belt_level_id ? $member->requestedBelt?->display_name : $member->beltLevel?->display_name],
         ];
-        if ($member->requested_belt_level_id) $data['belt_diploma'] = ['Bukti ijazah sabuk', $member->belt_diploma_path ? 'Ijazah diunggah — wajib diperiksa' : 'Belum ada ijazah'];
+        if ($member->requested_belt_level_id || $member->belt_diploma_path) $data['belt_diploma'] = ['Bukti ijazah sabuk', $member->belt_diploma_path ? 'Ijazah diunggah — wajib diperiksa' : 'Belum ada ijazah'];
         return $data;
     }
 
