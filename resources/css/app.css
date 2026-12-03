@@ -676,6 +676,10 @@ img[src$="/images/logo-kki.png"]:not([aria-hidden="true"]) {
 .kki-id-photo > span { font-size:2.4em; }
 .kki-id-photo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .kki-id-footer { display:flex; justify-content:space-between; gap:1em; margin-top:auto; padding-top:.85em; border-top:1px solid #d7b66e30; color:#bca773; font-size:.48em; letter-spacing:.16em; }
+.kki-id-footer:has(.kki-id-powered) { align-items:center; }
+.kki-id-powered { display:flex; align-items:center; gap:.7em; letter-spacing:0; line-height:1.4; }
+.kki-id-powered-logo { display:block; width:3.6em; height:2.4em; overflow:hidden; flex-shrink:0; }
+.kki-id-powered-logo img { height:100%; width:auto; max-width:none; }
 .kki-id-gold-line { position:absolute; bottom:0; left:0; right:0; height:.4em; background:linear-gradient(100deg,#856532,#e6c984 45%,#aa8140 85%,#f4df9d); }
 .kki-id-gold-line::after { content:''; position:absolute; right:0; bottom:0; width:23%; height:1.1em; background:#d7b66e; clip-path:polygon(18% 50%,100% 0,100% 100%,0 100%); }
 .kki-id-back { padding-top:1.4em; }

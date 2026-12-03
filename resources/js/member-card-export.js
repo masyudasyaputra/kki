@@ -84,10 +84,11 @@ function containImage(ctx, image, x, y, width, height) {
 export async function renderMemberCard(data, side) {
     const theme = data.theme ?? {start:'#27282b',base:'#111214',end:'#070809',ink:'#f7f4ed',muted:'#ddd5c7',accent:'#e6c984'};
     const GOLD = theme.accent;
-    const [logo, photo, qr] = await Promise.all([
+    const [logo, photo, qr, sponsor] = await Promise.all([
         loadImage(data.logo),
         side === 'front' && data.photo ? loadImage(data.photo) : null,
         side === 'back' ? loadImage(data.qr) : null,
+        side === 'back' ? loadImage(new URL('/images/sap-wp.png', data.logo).href) : null,
     ]);
     const canvas = document.createElement('canvas');
     // Fixed 2× output: independent of viewport, device pixel ratio, and page CSS.
@@ -158,7 +159,11 @@ export async function renderMemberCard(data, side) {
         text(ctx, 'Karakter. Kehormatan. Integritas.', 390, 404, 19, theme.muted);
         rule(ctx, 48, 576, 968, 576);
         text(ctx, 'OFFICIAL MEMBERSHIP CARD', 48, 596, 11, GOLD);
-        text(ctx, 'PP KKI ? INDONESIA', 838, 596, 11, GOLD);
+        const sponsorHeight = 27;
+        const sponsorWidth = sponsor.height * 1.5;
+        ctx.drawImage(sponsor, 0, 0, sponsorWidth, sponsor.height, 716, 588, sponsorHeight * 1.5, sponsorHeight);
+        text(ctx, 'Powered by', 765, 588, 9, theme.muted);
+        text(ctx, 'PT. Sinergi Arena Prestasi', 765, 601, 12, theme.ink, 700);
     }
     if (theme.stripe) { const stripe = ctx.createLinearGradient(975, 0, 987, 0); stripe.addColorStop(0, '#ac7b25'); stripe.addColorStop(.5, '#f5d782'); stripe.addColorStop(1, '#c49338'); ctx.fillStyle = stripe; ctx.fillRect(975, 18, 12, 607); }
     const gold = ctx.createLinearGradient(0, 0, WIDTH, 0);

@@ -11,7 +11,7 @@
             <div class="kki-id-qr-column"><span>IDENTITAS DIGITAL KKI</span><div class="kki-id-qr"><img src="data:image/svg+xml;base64,{{ $qrPngBase64 }}" alt="QR verifikasi anggota KKI" width="160" height="160"></div><small>PINDAI UNTUK VERIFIKASI</small></div>
             <div class="kki-id-back-tagline"><h3>SATU KELUARGA.<br><span>SATU SEMANGAT.</span></h3><p>Karakter. Kehormatan. Integritas.</p></div>
         </div>
-        <div class="kki-id-footer"><span>OFFICIAL MEMBERSHIP CARD</span><span>PP KKI ? INDONESIA</span></div>
+        <div class="kki-id-footer"><span>OFFICIAL MEMBERSHIP CARD</span><span class="kki-id-powered"><span class="kki-id-powered-logo"><img src="{{ asset('images/sap-wp.png') }}" alt="Logo S-Arena" width="2198" height="436"></span><span>Powered by<br><strong>PT. Sinergi Arena Prestasi</strong></span></span></div>
     @endif
     @if($cardTheme['stripe'])<div class="kki-id-belt-stripe" aria-hidden="true"></div>@endif
     <div class="kki-id-gold-line" aria-hidden="true"></div>
