@@ -73,13 +73,15 @@
                     @endisset
                 </div>
                 <div class="page-header-account flex shrink-0 items-center gap-2 sm:gap-4">
-                <a href="{{ route('profile.edit') }}" class="flex min-w-0 items-center gap-2 rounded-xl p-1 text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500" aria-label="Profil akun {{ auth()->user()->name }}">
-                    <x-member-avatar :member="auth()->user()" class="account-avatar" />
-                    <div class="min-w-0 text-right sm:text-left">
-                        <p class="max-w-[64px] truncate text-xs font-semibold text-slate-900 sm:max-w-[220px] sm:text-sm">{{ auth()->user()->name }}</p>
-                        <p class="mt-0.5 text-[10px] uppercase tracking-wide text-slate-500">{{ auth()->user()->role === 'pb' ? 'Pengurus Pusat' : str_replace('_', ' ', auth()->user()->role ?? 'member') }}</p>
+                <div class="flex min-w-0 items-center gap-2" aria-label="Powered by PT. Sinergi Arena Prestasi">
+                    <div class="w-[45px] shrink-0 overflow-hidden sm:w-[60px]" aria-hidden="true">
+                        <img src="{{ asset('images/sap-wp.png') }}" alt="" width="2198" height="436" class="h-[30px] w-auto max-w-none sm:h-10">
                     </div>
-                </a>
+                    <div class="max-w-[110px] sm:max-w-[190px]">
+                        <p class="text-[10px] text-slate-500">Powered by</p>
+                        <p class="text-xs font-semibold leading-snug text-slate-900 sm:text-sm">PT. Sinergi Arena Prestasi</p>
+                    </div>
+                </div>
                 <form method="POST" action="{{ route('logout') }}" class="shrink-0 border-l border-slate-200 pl-2 sm:pl-4">
                     @csrf
                     <button type="submit" class="btn btn-danger" aria-label="Logout">
