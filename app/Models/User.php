@@ -40,6 +40,8 @@ class User extends Authenticatable
         'registration_type',
         'requested_position',
         'name',
+        'birth_place',
+        'birth_date',
         'email',
         'google_id',
         'password',
@@ -70,6 +72,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'birth_date' => 'date',
             'password' => 'hashed',
             'is_active' => 'boolean',
             'public_directory_consent' => 'boolean',

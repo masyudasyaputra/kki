@@ -42,6 +42,7 @@ class RegistrationTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_12_10_000001_add_birth_details_to_users.php'))->up();
         Schema::create('provinces', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -122,6 +123,8 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
             'name' => 'Test User',
+            'birth_place' => 'Bandung',
+            'birth_date' => '2000-05-17',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -130,7 +133,28 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('member.dashboard', absolute: false));
         $member = \App\Models\User::where('email', 'test@example.com')->firstOrFail();
+        $this->assertSame('Bandung', $member->birth_place);
+        $this->assertSame('2000-05-17', $member->birth_date->format('Y-m-d'));
         \Illuminate\Support\Facades\Storage::disk('local')->assertExists($member->belt_diploma_path);
+    }
+
+    public function test_birth_details_can_be_updated_in_profile_and_future_dates_are_rejected(): void
+    {
+        $user = \App\Models\User::create(['name' => 'Anggota', 'email' => 'birth@example.test', 'password' => 'password', 'role' => 'member']);
+        $data = ['name' => $user->name, 'email' => $user->email, 'birth_place' => 'Jakarta', 'birth_date' => '2001-02-03'];
+        $this->actingAs($user)->patch('/profile', $data)->assertSessionHasNoErrors()->assertRedirect('/profile');
+        $this->assertSame('Jakarta', $user->fresh()->birth_place);
+        $this->assertSame('2001-02-03', $user->fresh()->birth_date->format('Y-m-d'));
+        $data['birth_date'] = now()->addDay()->toDateString();
+        $this->patch('/profile', $data)->assertSessionHasErrors('birth_date');
+        $this->assertSame('2001-02-03', $user->fresh()->birth_date->format('Y-m-d'));
+    }
+
+    public function test_registration_rejects_invalid_birth_details(): void
+    {
+        $this->post('/register', ['birth_place' => str_repeat('a', 151), 'birth_date' => now()->addDay()->toDateString()])
+            ->assertSessionHasErrors(['birth_place', 'birth_date']);
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_official_registration_does_not_grant_privileged_access_or_store_training_data(): void

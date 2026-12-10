@@ -1,7 +1,7 @@
 <x-app-layout>
     @php
         $isMember = $user->role === 'member';
-        $profileFields = ['name' => 'Nama lengkap', 'email' => 'Email', 'whatsapp' => 'WhatsApp', 'province_id' => 'Provinsi', 'city_id' => 'Kabupaten / kota', 'district' => 'Kecamatan', 'address' => 'Alamat', 'dojo_id' => 'Dojo', 'belt_level_id' => 'Tingkat sabuk', 'first_coach' => 'Pelatih awal'];
+        $profileFields = ['birth_place' => 'Tempat lahir', 'birth_date' => 'Tanggal lahir', 'name' => 'Nama lengkap', 'email' => 'Email', 'whatsapp' => 'WhatsApp', 'province_id' => 'Provinsi', 'city_id' => 'Kabupaten / kota', 'district' => 'Kecamatan', 'address' => 'Alamat', 'dojo_id' => 'Dojo', 'belt_level_id' => 'Tingkat sabuk', 'first_coach' => 'Pelatih awal'];
         $missingFields = collect($profileFields)->filter(fn ($label, $field) => blank($user->$field));
         $completion = (int) round((count($profileFields) - $missingFields->count()) / count($profileFields) * 100);
         $verification = ['pending' => 'Menunggu pemeriksaan', 'approved' => 'Terverifikasi', 'revision' => 'Perlu perbaikan'][$user->verification_status ?? 'pending'] ?? 'Menunggu pemeriksaan';
