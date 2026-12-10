@@ -1165,3 +1165,4 @@ a.pp-stat:focus-visible { outline: 2px solid white; outline-offset: 4px; }
  .pp-dojo-pagination { flex-direction:column; gap:10px; }
  .pp-dojo-pagination>div { width:100%; gap:8px; }
 }
+.pp-coach{display:flex;align-items:center;gap:10px;min-width:0}.pp-coach-photo{width:48px;height:56px;flex:0 0 48px;object-fit:cover;border-radius:8px;background:#f5ecef}.pp-coach-initial{display:grid;place-items:center;color:#762137;font-size:22px;font-weight:600}.pp-coach>span:last-child{overflow-wrap:anywhere}.pp-public-coach{margin:12px 0}.pp-public-coach>span{display:block;font-size:12px;color:#70666b;margin-bottom:6px}

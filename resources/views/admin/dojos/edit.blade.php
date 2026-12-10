@@ -74,7 +74,13 @@
                                 </label>
                                 <input type="text" name="sensei_name" value="{{ old('sensei_name', $dojo->sensei_name) }}"
                                     class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
-                            </div>
+                            </div><div>
+    <label for="sensei_photo" class="block text-xs font-semibold text-slate-700 mb-1.5">Foto pelatih</label>
+    @if(isset($dojo) && $dojo->sensei_photo_path)<img src="{{ asset('storage/'.$dojo->sensei_photo_path) }}" alt="Foto pelatih saat ini" width="60" height="72" class="mb-2 rounded-lg object-cover">@endif
+    <input id="sensei_photo" name="sensei_photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+    <p class="mt-2 text-xs text-slate-500">JPG, PNG, atau WebP, maksimal 2 MB. Foto ditampilkan pada direktori publik.</p>
+    <x-input-error :messages="$errors->get('sensei_photo')" class="mt-2" />
+</div>
                         </div>
                     </div>
 

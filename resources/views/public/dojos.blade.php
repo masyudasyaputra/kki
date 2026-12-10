@@ -33,7 +33,7 @@
                         <h2>{{ $dojo->name }}</h2>
                         <p class="pp-dojo-registration"><span>No. Registrasi</span><strong>{{ $dojo->registration_number }}</strong></p>
                         <p class="pp-dojo-region">{{ $dojo->city?->name ?? 'Kabupaten / kota belum tercatat' }}@if($dojo->city?->province) <span aria-hidden="true">·</span> {{ $dojo->city->province->name }}@endif</p>
-                        @if($dojo->sensei_name)<p><strong>Pelatih:</strong> {{ $dojo->sensei_name }}</p>@endif
+                        <div class="pp-public-coach"><span>Pelatih</span><x-dojo-coach :dojo="$dojo" /></div>
                         <p>{{ $dojo->address ?: 'Alamat belum dilengkapi.' }}</p>
                         @if($dojo->phone_number)<a class="pp-link" href="tel:{{ preg_replace('/[^+0-9]/', '', $dojo->phone_number) }}">Hubungi dojo <span aria-hidden="true">↗</span></a>@endif
                         @if($dojo->address)<a class="pp-map-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($dojo->name.' '.$dojo->address.' '.$dojo->city?->name) }}" target="_blank" rel="noopener noreferrer">Lihat peta <span aria-hidden="true">↗</span></a>@endif

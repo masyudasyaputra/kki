@@ -24,6 +24,7 @@ class Dojo extends Model
         'city_id',
         'address',
         'sensei_name',
+        'sensei_photo_path',
         'phone_number',
         'sk_number',
         'sk_expiry_date',

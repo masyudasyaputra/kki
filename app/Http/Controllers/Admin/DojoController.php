@@ -98,6 +98,7 @@ class DojoController extends Controller
                 'name' => 'required|string|max:255',
                 'address' => 'required|string',
                 'sensei_name' => 'nullable|string',
+            'sensei_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
                 'phone_number' => 'nullable|string',
                 'sk_number' => 'nullable|string',
                 'sk_expiry_date' => 'required|date',
@@ -117,6 +118,10 @@ class DojoController extends Controller
             $validated['sk_document_path'] = $request->file('sk_document')?->store('sk-documents/dojos', 'local');
             unset($validated['sk_document']);
 
+            if ($request->hasFile('sensei_photo')) {
+                $validated['sensei_photo_path'] = $request->file('sensei_photo')->store('coach-photos', 'public');
+            }
+            unset($validated['sensei_photo']);
             Dojo::create($validated);
 
             return redirect()->route('admin.dojos.index')
@@ -146,6 +151,7 @@ class DojoController extends Controller
             'name' => 'required|string|max:255',
             'address' => 'required|string',
             'sensei_name' => 'nullable|string',
+            'sensei_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
             'phone_number' => 'nullable|string',
             'sk_number' => 'nullable|string',
             'sk_expiry_date' => 'required|date',
@@ -156,6 +162,10 @@ class DojoController extends Controller
 
         // OTOMATIS: Update status aktif berdasarkan tanggal baru
         $validated['is_active'] = Carbon::parse($request->sk_expiry_date)->isFuture();
+        if ($request->hasFile('sensei_photo')) {
+            $validated['sensei_photo_path'] = $request->file('sensei_photo')->store('coach-photos', 'public');
+        }
+        unset($validated['sensei_photo']);
         $oldDocument = $dojo->sk_document_path;
         if ($request->hasFile('sk_document')) {
             $validated['sk_document_path'] = $request->file('sk_document')->store('sk-documents/dojos', 'local');

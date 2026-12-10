@@ -68,6 +68,16 @@ class PublicMemberStatisticsTest extends TestCase
             ->assertSee('Anggota terverifikasi');
     }
 
+    public function test_dojo_coach_photo_and_legacy_fallback_render_without_errors(): void
+    {
+        $dojo = new \App\Models\Dojo(['sensei_name' => 'Pelatih KKI', 'sensei_photo_path' => 'coach-photos/pelatih.jpg']);
+        $this->blade('<x-dojo-coach :dojo="$dojo" />', ['dojo' => $dojo])
+            ->assertSee('storage/coach-photos/pelatih.jpg')->assertSee('Foto pelatih Pelatih KKI');
+        $legacy = new \App\Models\Dojo(['sensei_name' => 'Pelatih Lama']);
+        $this->blade('<x-dojo-coach :dojo="$dojo" />', ['dojo' => $legacy])
+            ->assertSee('Pelatih Lama')->assertSee('pp-coach-initial')->assertDontSee('<img', false);
+    }
+
     public function test_map_counts_verified_members_by_province_without_exposing_personal_data(): void
     {
         DB::table('provinces')->insert(['id' => 1, 'name' => 'SUMATERA UTARA']);

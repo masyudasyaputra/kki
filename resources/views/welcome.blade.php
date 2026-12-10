@@ -255,7 +255,7 @@ $faqs = [
 <span class="pp-dojo-active">Dojo aktif</span>
 </div>
 <dl class="pp-dojo-facts">
-<div><dt>Pelatih</dt><dd>{{ $dojo->sensei_name ?: 'Informasi pelatih belum tersedia' }}</dd></div>
+<div><dt>Pelatih</dt><dd><x-dojo-coach :dojo="$dojo" /></dd></div>
 <div><dt>Alamat latihan</dt><dd>{{ $dojo->address ?: 'Alamat belum dilengkapi' }}</dd></div>
 </dl>
 <div class="pp-dojo-actions">
