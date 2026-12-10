@@ -52,7 +52,9 @@ Route::get('/', function () {
         ->where('verification_status', 'approved')
         ->count();
 
-    return view('welcome', compact('dojos', 'dojoRegions', 'agendas', 'verifiedMemberCount'));
+    $memberMap = app(\App\Services\PublicMemberMap::class)->summary();
+
+    return view('welcome', compact('dojos', 'dojoRegions', 'agendas', 'verifiedMemberCount', 'memberMap'));
 });
 
 Route::get('/agenda-ukt', [PublicDirectoryController::class, 'agenda'])->name('public.agenda');

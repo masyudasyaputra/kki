@@ -31,6 +31,8 @@ class PublicMemberStatisticsTest extends TestCase
             $table->json('roles')->nullable();
             $table->string('verification_status')->nullable();
             $table->boolean('is_active');
+            $table->integer('province_id')->nullable();
+            $table->integer('belt_level_id')->nullable();
         });
         Schema::create('dojos', function (Blueprint $table) {
             $table->id();
@@ -64,6 +66,20 @@ class PublicMemberStatisticsTest extends TestCase
     {
         $this->get('/')->assertOk()->assertViewHas('verifiedMemberCount', 0)
             ->assertSee('Anggota terverifikasi');
+    }
+
+    public function test_map_counts_verified_members_by_province_without_exposing_personal_data(): void
+    {
+        DB::table('provinces')->insert(['id' => 1, 'name' => 'SUMATERA UTARA']);
+        foreach ([['approved', 1], ['approved', 1], ['pending', 1], ['approved', null]] as [$status, $province]) {
+            DB::table('users')->insert(['role' => 'member', 'verification_status' => $status, 'is_active' => false, 'province_id' => $province]);
+        }
+        $this->get('/')->assertOk()->assertSee('data-member-map', false)
+            ->assertViewHas('memberMap', function ($map) {
+                $sumut = collect($map['regions'])->firstWhere('code', '12');
+                return $map['mapped'] === 2 && $map['unmapped'] === 1 && $map['active_regions'] === 1
+                    && $sumut['count'] === 2 && $sumut['belts'][0]['count'] === 2;
+            });
     }
 
     public function test_verified_members_with_additional_roles_are_counted_once(): void

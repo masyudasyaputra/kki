@@ -1,6 +1,7 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import dojoDirectory from './dojo-directory';
 import profileRegion from './profile-region';
 import verificationChecklist from './verification-checklist';
 import { downloadMemberCard } from './member-card-export';
@@ -10,6 +11,7 @@ window.downloadKkiMemberCard = downloadMemberCard;
 window.Alpine = Alpine;
 
 Alpine.data('profileRegion', profileRegion);
+Alpine.data('dojoDirectory', dojoDirectory);
 Alpine.data('verificationChecklist', verificationChecklist);
 Alpine.start();
 
@@ -22,3 +24,5 @@ import './auth-modal';
 import './page-loader';
 
 import './public-statistics';
+import './member-map';
+import '../css/member-map.css';

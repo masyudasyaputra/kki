@@ -17,7 +17,7 @@
     <div class="pp-wrap pp-header-inner">
         <a href="{{ url('/') }}" class="pp-brand" aria-label="{{ config('app.name') }} - Beranda">
             <img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46">
-            <span><strong>{{ config('app.name') }}</strong><small>Pengurus Pusat</small></span>
+            <span><strong>SIM KKI</strong><small>Sistem Informasi Manajemen KKI</small></span>
         </a>
         <nav class="pp-nav" aria-label="Navigasi utama">
             <a href="{{ route('public.agenda') }}" @if(request()->routeIs('public.agenda')) aria-current="page" @endif>Agenda UKT</a>
@@ -44,7 +44,7 @@
 <footer class="pp-footer">
     <div class="pp-wrap">
         <div class="pp-footer-top">
-            <a href="{{ url('/') }}" class="pp-brand"><img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46" loading="lazy"><span><strong>{{ config('app.name') }}</strong><small>Pengurus Pusat</small></span></a>
+            <a href="{{ url('/') }}" class="pp-brand"><img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46" loading="lazy"><span><strong>SIM KKI</strong><small>Sistem Informasi Manajemen KKI</small></span></a>
             <nav class="pp-footer-links" aria-label="Navigasi footer">
                 <a href="{{ route('public.agenda') }}">Agenda UKT</a>
                 <a href="{{ route('public.dojos') }}">Direktori dojo</a>

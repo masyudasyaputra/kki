@@ -60,8 +60,8 @@ $faqs = [
 <a href="#beranda" class="pp-brand" aria-label="{{ config('app.name') }} - Beranda">
 <img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46">
 <span>
-<strong>{{ config('app.name') }}</strong>
-<small>Pengurus Pusat</small>
+<strong>SIM KKI</strong>
+<small>Sistem Informasi Manajemen KKI</small>
 </span>
 </a>
 <nav class="pp-nav" aria-label="Navigasi utama">
@@ -87,7 +87,7 @@ $faqs = [
 <section id="beranda" class="pp-hero">
 <div class="pp-wrap pp-hero-grid">
 <div>
-<p class="pp-eyebrow">Pengurus Pusat KKI · Indonesia</p>
+<p class="pp-eyebrow">SIM KKI · Indonesia</p>
 <h1 class="pp-display">Satu keluarga.<br>
 <em>Satu langkah</em>
 <br>ke depan.</h1>
@@ -109,25 +109,10 @@ $faqs = [
 </p>
 </div>
 </div>
-<div class="pp-wrap pp-stats">
-<div class="pp-stat-grid" aria-label="Statistik publik KKI">
-<a href="{{ route('public.members') }}" class="pp-stat pp-stat-member">
-<span class="pp-stat-label">Anggota terverifikasi</span>
-<strong data-stat-count="{{ $verifiedMemberCount }}" aria-label="{{ number_format($verifiedMemberCount, 0, ',', '.') }}">{{ number_format($verifiedMemberCount, 0, ',', '.') }}</strong>
-<span class="pp-stat-detail">Lihat direktori anggota ↗</span>
-</a>
-<a href="{{ route('public.dojos') }}" class="pp-stat">
-<span class="pp-stat-label">Dojo aktif</span>
-<strong data-stat-count="{{ $dojos->count() }}" aria-label="{{ number_format($dojos->count(), 0, ',', '.') }}">{{ number_format($dojos->count(), 0, ',', '.') }}</strong>
-<span class="pp-stat-detail">Terdaftar dalam direktori ↗</span>
-</a>
-<div class="pp-stat">
-<span class="pp-stat-label">Kabupaten/kota</span>
-<strong data-stat-count="{{ $dojoRegions->count() }}" aria-label="{{ number_format($dojoRegions->count(), 0, ',', '.') }}">{{ number_format($dojoRegions->count(), 0, ',', '.') }}</strong>
-<span class="pp-stat-detail">Wilayah dojo dalam direktori</span>
-</div>
-</div>
+<div class="pp-wrap pp-stats"><span class="sr-only">Anggota terverifikasi: {{ $verifiedMemberCount }}</span>
+<x-member-distribution-map :data="$memberMap" />
 <div class="pp-stat-footer">
+<p><strong>{{ number_format($verifiedMemberCount, 0, ',', '.') }}</strong> anggota terverifikasi · <strong>{{ $dojos->count() }}</strong> dojo aktif · <strong>{{ $dojoRegions->count() }}</strong> kabupaten/kota dojo</p>
 <p>Statistik anggota hanya mencakup anggota yang telah disetujui melalui verifikasi keanggotaan.</p>
 <a href="#tentang" class="pp-link">Kenali perguruan ↗</a>
 </div>
@@ -247,29 +232,28 @@ $faqs = [
 <div class="pp-section-action"><a href="{{ route('public.agenda') }}" class="pp-btn pp-outline-dark">Lihat semua agenda UKT <span aria-hidden="true">↗</span></a></div>
 </div>
 </section>
-<section id="dojo" class="pp-section pp-directory" x-data="{ query: '', hasMatches: true, filterDojos() { const term = this.query.trim().toLocaleLowerCase('id'); let total = 0; this.$refs.regions.querySelectorAll('[data-region]').forEach(region => { let count = 0; region.querySelectorAll('[data-dojo]').forEach(dojo => { const match = !term || dojo.dataset.search.includes(term); dojo.hidden = !match; if (match) count++; }); region.hidden = count === 0; if (term &amp;&amp; count) region.open = true; total += count; }); this.hasMatches = total > 0; } }">
+<section id="dojo" class="pp-section pp-directory pp-directory-compact" x-data="dojoDirectory">
 <div class="pp-wrap">
 <div class="pp-split">
 <div>
 <p class="pp-eyebrow">Jaringan perguruan</p>
-<h2 class="pp-display pp-title">Temukan tempat<br>untuk bertumbuh.</h2>
-<p class="pp-copy">Direktori dojo aktif dalam jaringan PP KKI. Temukan lokasi berlatih dan informasi pelatih di wilayah Anda.</p>
+<h2 class="pp-display pp-title">Temukan dojo Anda.</h2>
+<p class="pp-copy">Cari tempat latihan dan pelatih di wilayah Anda.</p>
 </div>
 @if($dojos->isNotEmpty())<div class="pp-search">
 <label for="pp-search">Temukan dojo di wilayah Anda</label>
-<input id="pp-search" type="search" x-model="query" @input="filterDojos()" placeholder="Nama dojo, pelatih, kota, atau provinsi…" aria-describedby="pp-search-hint">
-<small id="pp-search-hint">{{ $dojos->count() }} dojo aktif · {{ $dojoRegions->count() }} cabang kabupaten/kota. Buka wilayah untuk melihat detail.</small>
+<input id="pp-search" type="search" x-model="query" @input.debounce.200ms="applyFilters()" placeholder="Nama dojo, pelatih, kota, atau provinsi…" aria-describedby="pp-search-hint">
+<label for="pp-dojo-region">Wilayah</label><select id="pp-dojo-region" x-model="region" @change="applyFilters()"><option value="">Semua wilayah</option>@foreach($dojoRegions as $regionName => $items)<option value="{{ $regionName }}">{{ $regionName }} ({{ $items->count() }})</option>@endforeach</select>
+<small id="pp-search-hint">{{ $dojos->count() }} dojo aktif · {{ $dojoRegions->count() }} kabupaten/kota. Pilih wilayah untuk mempersempit hasil.</small>
 </div>
 @endif
 </div>
-@if($dojos->isNotEmpty())<div class="pp-regions" x-ref="regions">
-@foreach($dojoRegions as $region => $regionDojos)<details class="pp-region" data-region @if($loop->first) open @endif>
-<summary>
-<div>{{ $region }} <span> / {{ $regionDojos->count() }} dojo</span>
-</div>
-</summary>
-<div class="pp-dojos">
-@foreach($regionDojos as $dojo)<article class="pp-dojo" data-dojo data-search="{{ mb_strtolower(implode(' ', [$region, $dojo->city?->province?->name, $dojo->name, $dojo->address, $dojo->sensei_name]), 'UTF-8') }}">
+@if($dojos->isNotEmpty())
+<div class="pp-directory-results" role="status" aria-live="polite"><span x-text="total + ' dojo ditemukan'"></span><button type="button" @click="query = ''; region = ''; applyFilters()" x-show="query || region" x-cloak>Hapus filter</button></div>
+<div class="pp-dojo-preview-grid" x-ref="results">
+@foreach($dojos as $dojo)
+@php($region = $dojo->city?->name ?? 'Wilayah belum ditentukan')
+<article class="pp-dojo" data-dojo data-region="{{ $region }}" data-search="{{ mb_strtolower(implode(' ', [$region, $dojo->city?->province?->name, $dojo->name, $dojo->address, $dojo->sensei_name]), 'UTF-8') }}" @if($loop->index >= 4) hidden @endif>
 <div class="pp-dojo-heading">
 <span class="pp-dojo-emblem" aria-hidden="true"><img src="{{ asset('images/logo-kki.png') }}" alt="" width="42" height="46" loading="lazy"></span>
 <div><span class="pp-dojo-kicker">Dojo KKI</span><h4>{{ $dojo->name }}</h4><p>{{ $region }}@if($dojo->city?->province) · {{ $dojo->city->province->name }}@endif</p></div>
@@ -287,10 +271,11 @@ $faqs = [
 </article>
 @endforeach
 </div>
-</details>
-@endforeach
-</div>
-<p class="pp-no-match" role="status" aria-live="polite" x-cloak x-show="!hasMatches">Tidak ada dojo yang sesuai. Coba nama kota, provinsi, atau kata kunci lain.</p>
+<p class="pp-no-match" role="status" x-cloak x-show="total === 0">Tidak ada dojo yang sesuai. Coba wilayah atau kata kunci lain.</p>
+<nav class="pp-dojo-pagination" aria-label="Halaman hasil pencarian dojo" x-show="total > 0" x-cloak>
+<span x-text="'Menampilkan ' + ((page - 1) * pageSize + 1) + '–' + Math.min(page * pageSize, total) + ' dari ' + total + ' dojo'"></span>
+<div><button type="button" @click="go(page - 1)" :disabled="page <= 1" aria-label="Halaman dojo sebelumnya">← Sebelumnya</button><span x-text="page + ' / ' + pages"></span><button type="button" @click="go(page + 1)" :disabled="page >= pages" aria-label="Halaman dojo berikutnya">Berikutnya →</button></div>
+</nav>
 @else<div class="pp-empty">
 <span class="pp-icon">
 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -352,8 +337,8 @@ $faqs = [
 <a href="#beranda" class="pp-brand">
 <img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46" loading="lazy">
 <span>
-<strong>{{ config('app.name') }}</strong>
-<small>Pengurus Pusat</small>
+<strong>SIM KKI</strong>
+<small>Sistem Informasi Manajemen KKI</small>
 </span>
 </a>
 <nav class="pp-footer-links" aria-label="Navigasi footer">
