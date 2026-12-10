@@ -28,6 +28,7 @@ class MembershipVerificationTest extends TestCase
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_12_10_000001_add_birth_details_to_users.php'))->up();
         foreach (['provinces', 'cities', 'dojos', 'belt_levels'] as $name) {
             Schema::create($name, function (Blueprint $table) use ($name) {
                 $table->boolean('is_active')->default(true); $table->id(); $table->string('name');
@@ -48,6 +49,37 @@ class MembershipVerificationTest extends TestCase
         (require database_path('migrations/2026_11_09_000002_restructure_roles_and_exam_assignments.php'))->up();
         DB::table('provinces')->insert([['id' => 1, 'name' => 'SUMATERA UTARA'], ['id' => 2, 'name' => 'JAWA BARAT']]);
         DB::table('cities')->insert([['id' => 1, 'name' => 'MEDAN', 'province_id' => 1], ['id' => 2, 'name' => 'BINJAI', 'province_id' => 1], ['id' => 3, 'name' => 'BANDUNG', 'province_id' => 2]]);
+    }
+
+    public function test_birth_details_are_displayed_and_saved_in_verification_snapshot(): void
+    {
+        $member = $this->member();
+        $member->update(['birth_place' => 'Medan', 'birth_date' => '2000-05-17']);
+        $this->actingAs($this->actor('verifikator_anggota_pb'))
+            ->get(route('admin.verifications.show', $member))
+            ->assertOk()->assertSee('Tempat lahir')->assertSee('Tanggal lahir')->assertSee('17/05/2000');
+        $this->post(route('admin.verifications.store', $member), $this->decision($member))->assertSessionHasNoErrors();
+        $snapshot = $member->membershipVerifications()->firstOrFail()->snapshot;
+        $this->assertSame('Medan', $snapshot['values']['birth_place']);
+        $this->assertSame(['Tanggal lahir', '17/05/2000'], $snapshot['fields']['birth_date']);
+    }
+
+    public function test_legacy_member_and_verification_history_without_birth_details_remain_accessible(): void
+    {
+        $member = $this->member();
+        $actor = $this->actor('verifikator_anggota_pb');
+        $member->membershipVerifications()->create([
+            'reviewer_id' => $actor->id, 'reviewer_level' => 'pb', 'status' => 'revision',
+            'snapshot' => ['values' => ['name' => $member->name], 'fields' => ['name' => ['Nama lengkap', $member->name]]],
+        ]);
+        $fields = app(MembershipReview::class)->data($member);
+        $this->assertNull($fields['birth_place'][1]);
+        $this->assertNull($fields['birth_date'][1]);
+        $this->actingAs($actor)->get(route('admin.verifications.show', $member))
+            ->assertOk()->assertSee('Tempat lahir')->assertSee('Tanggal lahir')->assertSee('Data saat diperiksa');
+        $this->post(route('admin.verifications.store', $member), $this->decision($member))->assertSessionHasNoErrors();
+        $this->assertSame('approved', $member->fresh()->verification_status);
+        $this->get(route('admin.verifications.show', $member))->assertOk();
     }
 
     private function actor(string $role, ?int $province = 1, ?int $city = 1): User

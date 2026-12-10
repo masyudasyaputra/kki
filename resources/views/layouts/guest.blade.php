@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'PP KKI') }}</title>
+    <title>{{ config('app.name', 'SISTEM INFORMASI MANAJEMEN KKI') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/logo-kki.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -16,9 +16,9 @@
     @unless ($authEmbedded)<x-page-loader />@endunless
     <main class="auth-shell {{ request()->routeIs('register') ? 'auth-shell-wide' : '' }}">
         @unless($authEmbedded)
-        <a href="{{ url('/') }}" class="auth-brand" aria-label="Beranda PP KKI">
+        <a href="{{ url('/') }}" class="auth-brand" aria-label="Beranda {{ config('app.name') }}">
             <img src="{{ asset('images/logo-kki.png') }}" alt="Logo KKI" width="48" height="48">
-            <span><strong>PP KKI</strong><small>Pengurus Pusat KKI</small></span>
+            <span><strong>{{ config('app.name') }}</strong><small>Pengurus Pusat KKI</small></span>
         </a>
         @endunless
         <div class="auth-card">{{ $slot }}</div>

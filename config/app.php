@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'PP KKI'),
+    'name' => env('APP_NAME', 'SISTEM INFORMASI MANAJEMEN KKI'),
 
     /*
     |--------------------------------------------------------------------------

@@ -14,7 +14,7 @@ class MembershipReview
         'verifikator_pengcab' => 'Verifikator Keanggotaan Kabupaten / Kota',
     ];
 
-    public const FIELDS = ['name', 'parent_name', 'email', 'whatsapp', 'province_id', 'city_id', 'district', 'address', 'dojo_id', 'belt_level_id', 'first_coach'];
+    public const FIELDS = ['name', 'birth_place', 'birth_date', 'parent_name', 'email', 'whatsapp', 'province_id', 'city_id', 'district', 'address', 'dojo_id', 'belt_level_id', 'first_coach'];
     public const REQUIRES_VERIFICATION = ['belt_level_id', 'province_id', 'city_id', 'district', 'dojo_id'];
 
     public function level(User $actor): string
@@ -66,6 +66,8 @@ class MembershipReview
     {
         $data = [
             'name' => ['Nama lengkap', $member->name],
+            'birth_place' => ['Tempat lahir', $member->birth_place],
+            'birth_date' => ['Tanggal lahir', $member->birth_date?->format('d/m/Y')],
             'parent_name' => ['Nama orang tua', $member->parent_name],
             'email' => ['Email', $member->email],
             'whatsapp' => ['WhatsApp', $member->whatsapp],

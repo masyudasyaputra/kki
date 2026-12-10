@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#141717">
-<title>PP KKI | Pengurus Pusat Kushin Ryu M Karate-Do Indonesia</title>
+<title>{{ config('app.name') }}</title>
 <meta name="description" content="Portal Pengurus Pusat KKI: keanggotaan, direktori dojo, agenda ujian kenaikan tingkat, dan administrasi perguruan.">
 <link rel="canonical" href="{{ url('/') }}">
 <link rel="icon" type="image/png" href="{{ asset('images/logo-kki.png') }}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Pengurus Pusat KKI">
-<meta property="og:title" content="PP KKI | Satu keluarga, satu langkah ke depan">
+<meta property="og:site_name" content="{{ config('app.name') }}">
+<meta property="og:title" content="{{ config('app.name') }}">
 <meta property="og:image" content="{{ asset('images/logo-kki.png') }}">
 <meta property="og:url" content="{{ url('/') }}">
 <link rel="preconnect" href="https://fonts.bunny.net">
@@ -57,10 +57,10 @@ $faqs = [
 <a href="#konten-utama" class="pp-skip">Lewati ke konten</a>
 <header class="pp-header">
 <div class="pp-wrap pp-header-inner">
-<a href="#beranda" class="pp-brand" aria-label="PP KKI - Beranda">
+<a href="#beranda" class="pp-brand" aria-label="{{ config('app.name') }} - Beranda">
 <img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46">
 <span>
-<strong>PP KKI</strong>
+<strong>{{ config('app.name') }}</strong>
 <small>Pengurus Pusat</small>
 </span>
 </a>
@@ -352,7 +352,7 @@ $faqs = [
 <a href="#beranda" class="pp-brand">
 <img src="{{ asset('images/logo-kki-dark.png') }}" alt="Logo KKI" width="46" height="46" loading="lazy">
 <span>
-<strong>PP KKI</strong>
+<strong>{{ config('app.name') }}</strong>
 <small>Pengurus Pusat</small>
 </span>
 </a>

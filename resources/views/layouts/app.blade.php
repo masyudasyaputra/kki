@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'PP KKI') }}</title>
+    <title>{{ config('app.name', 'SISTEM INFORMASI MANAJEMEN KKI') }}</title>
 
     {{-- Font: Inter --}}
     <link rel="preconnect" href="https://rsms.me/">
@@ -103,9 +103,9 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
                     <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800 tracking-tight">PP KKI</span>
+                        <span class="font-bold text-slate-800 tracking-tight">{{ config('app.name') }}</span>
                         <span class="text-slate-300">•</span>
-                        <span>{{ auth()->user()->role === 'member' ? 'Ruang Karateka KKI' : 'Sistem Administrasi Pengurus Pusat KKI' }}</span>
+                        <span>{{ auth()->user()->role === 'member' ? 'Ruang Karateka KKI' : 'SISTEM INFORMASI MANAJEMEN KKI' }}</span>
                     </div>
                     <div class="flex items-center gap-4 text-[11px]">
                         <span>&copy; {{ date('Y') }} PP KKI. All rights reserved.</span>
