@@ -47,7 +47,7 @@
                     </span>
                 </div>
 
-                <form action="{{ route('admin.dojos.store') }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-8">
+                <form action="{{ route('admin.dojos.store') }}" method="POST" enctype="multipart/form-data" x-data="{}" @sensei-selected="const field = $el.querySelector('input[name=sensei_name]'); if ($event.detail.id) field.value = $event.detail.name; field.readOnly = !!$event.detail.id" class="p-6 sm:p-8 space-y-8">
                     @csrf
                     <div class="rounded-lg bg-slate-50 p-4 text-xs text-slate-600">
                         <span class="font-semibold">Nomor Registrasi Dojo</span>

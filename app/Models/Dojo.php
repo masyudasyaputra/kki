@@ -67,8 +67,9 @@ class Dojo extends Model
 
     public function getSenseiPhotoUrlAttribute(): ?string
     {
-        $photo = $this->sensei_user_id ? $this->sensei?->photo : null;
-        $photo = $photo ?: $this->sensei_photo_path;
+        $photo = $this->sensei_user_id && $this->sensei
+            ? $this->sensei->photo
+            : $this->sensei_photo_path;
 
         return $photo ? asset('storage/'.$photo) : null;
     }

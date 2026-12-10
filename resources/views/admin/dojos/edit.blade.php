@@ -38,7 +38,6 @@
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
                 {{-- Header Form --}}
                 <div class="px-6 py-5 border-b border-slate-200/80 flex items-center justify-between gap-4">
-                    <x-dojo-sensei-select :dojo="$dojo" :users="$senseiUsers" />
 <div>
                         <h2 class="text-sm font-bold text-slate-900">Formulir Pembaruan Data Dojo</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Perbarui data identitas, SK, atau lokasi dojo</p>
@@ -48,7 +47,7 @@
                     </span>
                 </div>
 
-                <form action="{{ route('admin.dojos.update', $dojo->id) }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-8">
+                <form action="{{ route('admin.dojos.update', $dojo->id) }}" method="POST" enctype="multipart/form-data" x-data="{}" @sensei-selected="const field = $el.querySelector('input[name=sensei_name]'); if ($event.detail.id) field.value = $event.detail.name; field.readOnly = !!$event.detail.id" class="p-6 sm:p-8 space-y-8">
                     @csrf
                     @method('PUT')
 
@@ -69,7 +68,7 @@
                                     required>
                             </div>
 
-                            <div class="md:col-span-2">
+                            <div class="md:col-span-2"><div class="mb-4"><x-dojo-sensei-select :dojo="$dojo" :users="$senseiUsers" /></div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">
                                     Nama Sensei / Kepala Pelatih
                                 </label>

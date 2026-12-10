@@ -67,4 +67,19 @@ class DojoSenseiAssignmentTest extends TestCase
         $this->assertStringContainsString('coach-photos/manual.jpg', $dojo->sensei_photo_url);
         $this->assertNull($dojo->sensei);
     }
+
+    public function test_public_coach_card_uses_linked_user_name_and_photo_instead_of_manual_details(): void
+    {
+        $user = User::create(['name' => 'Nama Profil']);
+        $user->forceFill(['photo' => 'member-photos/profil.jpg'])->save();
+        $dojo = Dojo::create(['name' => 'Dojo', 'sensei_user_id' => $user->id,
+            'sensei_name' => 'Nama Manual', 'sensei_photo_path' => 'coach-photos/manual.jpg']);
+        $this->blade('<x-dojo-coach :dojo="$dojo" />', ['dojo' => $dojo->fresh('sensei')])
+            ->assertSee('Nama Profil')->assertSee('storage/member-photos/profil.jpg')
+            ->assertDontSee('Nama Manual')->assertDontSee('coach-photos/manual.jpg');
+        $user->forceFill(['photo' => null])->save();
+        $this->blade('<x-dojo-coach :dojo="$dojo" />', ['dojo' => $dojo->fresh('sensei')])
+            ->assertSee('Nama Profil')->assertSee('pp-coach-initial')
+            ->assertDontSee('<img', false)->assertDontSee('Nama Manual');
+    }
 }

@@ -2,6 +2,7 @@ import './bootstrap';
 
 import Alpine from 'alpinejs';
 import dojoDirectory from './dojo-directory';
+import senseiAutocomplete from './sensei-autocomplete';
 import profileRegion from './profile-region';
 import verificationChecklist from './verification-checklist';
 import { downloadMemberCard } from './member-card-export';
@@ -12,6 +13,7 @@ window.Alpine = Alpine;
 
 Alpine.data('profileRegion', profileRegion);
 Alpine.data('dojoDirectory', dojoDirectory);
+Alpine.data('senseiAutocomplete', senseiAutocomplete);
 Alpine.data('verificationChecklist', verificationChecklist);
 Alpine.start();
 
