@@ -73,16 +73,7 @@
                     @endisset
                 </div>
                 <div class="page-header-account flex shrink-0 items-center gap-2 sm:gap-4">
-                <div class="flex min-w-0 items-center gap-2" aria-label="Powered by PT. Sinergi Arena Prestasi">
-                    <div class="w-[45px] shrink-0 overflow-hidden sm:w-[60px]" aria-hidden="true">
-                        <img src="{{ asset('images/sap-wp.png') }}" alt="" width="2198" height="436" class="h-[30px] w-auto max-w-none sm:h-10">
-                    </div>
-                    <div class="max-w-[110px] sm:max-w-[190px]">
-                        <p class="text-[10px] text-slate-500">Powered by</p>
-                        <p class="text-xs font-semibold leading-snug text-slate-900 sm:text-sm">PT. Sinergi Arena Prestasi</p>
-                    </div>
-                </div>
-                <form method="POST" action="{{ route('logout') }}" class="shrink-0 border-l border-slate-200 pl-2 sm:pl-4">
+                <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                     @csrf
                     <button type="submit" class="btn btn-danger" aria-label="Logout">
                         <x-sidebar-icon name="logout" /><span class="hidden sm:inline">Logout</span>
@@ -107,7 +98,13 @@
                         <span class="text-slate-300">•</span>
                         <span>{{ auth()->user()->role === 'member' ? 'Ruang Karateka KKI' : 'SISTEM INFORMASI MANAJEMEN KKI' }}</span>
                     </div>
-                    <div class="flex items-center gap-4 text-[11px]">
+                    <div class="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+                        <div class="flex items-center gap-2" aria-label="Powered by PT. Sinergi Arena Prestasi">
+                            <div style="width:30px;height:20px;overflow:hidden;flex-shrink:0" aria-hidden="true">
+                                <img src="{{ asset('images/sap-wp.png') }}" alt="" width="2198" height="436" style="height:20px;width:auto;max-width:none" loading="lazy">
+                            </div>
+                            <span>Powered by <span class="font-medium">PT. Sinergi Arena Prestasi</span></span>
+                        </div>
                         <span>&copy; {{ date('Y') }} PP KKI. All rights reserved.</span>
                     </div>
                 </div>
