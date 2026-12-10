@@ -111,11 +111,6 @@ $faqs = [
 </div>
 <div class="pp-wrap pp-stats"><span class="sr-only">Anggota terverifikasi: {{ $verifiedMemberCount }}</span>
 <x-member-distribution-map :data="$memberMap" />
-<div class="pp-stat-footer">
-<p><strong>{{ number_format($verifiedMemberCount, 0, ',', '.') }}</strong> anggota terverifikasi · <strong>{{ $dojos->count() }}</strong> dojo aktif · <strong>{{ $dojoRegions->count() }}</strong> kabupaten/kota dojo</p>
-<p>Statistik anggota hanya mencakup anggota yang telah disetujui melalui verifikasi keanggotaan.</p>
-<a href="#tentang" class="pp-link">Kenali perguruan ↗</a>
-</div>
 </div>
 </section>
 <section id="layanan" class="pp-section pp-white">
