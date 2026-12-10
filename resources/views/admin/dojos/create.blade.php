@@ -71,7 +71,8 @@
                                     required placeholder="Contoh: Dojo Garuda Medan">
                             </div>
 
-                            <div>
+                            <x-dojo-sensei-select :users="$senseiUsers" />
+<div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">
                                     Nama Sensei / Kepala Pelatih
                                 </label>

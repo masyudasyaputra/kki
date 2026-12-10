@@ -38,7 +38,8 @@
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
                 {{-- Header Form --}}
                 <div class="px-6 py-5 border-b border-slate-200/80 flex items-center justify-between gap-4">
-                    <div>
+                    <x-dojo-sensei-select :dojo="$dojo" :users="$senseiUsers" />
+<div>
                         <h2 class="text-sm font-bold text-slate-900">Formulir Pembaruan Data Dojo</h2>
                         <p class="text-xs text-slate-500 mt-0.5">Perbarui data identitas, SK, atau lokasi dojo</p>
                     </div>

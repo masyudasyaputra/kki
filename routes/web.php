@@ -29,7 +29,7 @@ Route::get('/storage/{path}', \App\Http\Controllers\PublicFileController::class)
 Route::get('/', function () {
     if (in_array(request('auth'), ['login', 'register'], true)) session()->keep(['errors', '_old_input', 'status']);
     $dojos = Dojo::query()
-        ->with(['city.province'])
+        ->with(['city.province', 'sensei'])
         ->where('is_active', true)
         ->whereDate('sk_expiry_date', '>=', today())
         ->orderBy('name')

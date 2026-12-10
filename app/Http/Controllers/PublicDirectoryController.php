@@ -51,7 +51,7 @@ class PublicDirectoryController extends Controller
         ]);
 
         $query = Dojo::query()
-            ->with(['city.province'])
+            ->with(['city.province', 'sensei'])
             ->where('is_active', true)
             ->whereDate('sk_expiry_date', '>=', today());
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Dojo;
+use App\Models\User;
 use App\Models\City;
 use App\Models\Province;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class DojoController extends Controller
         $user = auth()->user();
 
         // Load relasi wilayah dan hitung member dari tabel users
-        $query = Dojo::with(['city.province'])->withCount('members');
+        $query = Dojo::with(['city.province', 'sensei'])->withCount('members');
 
         // --- 1. PROTEKSI ROLE & WILAYAH (WAJIB) ---
         // Ini memastikan data di luar wilayah akun login tidak akan pernah terbuka
@@ -88,7 +89,7 @@ class DojoController extends Controller
     public function create()
     {
         $provinces = Province::all();
-        return view('admin.dojos.create', compact('provinces'));
+        return view('admin.dojos.create', compact('provinces') + ['senseiUsers' => User::orderBy('name')->get(['id', 'name'])]);
     }
 
     public function store(Request $request)
@@ -98,6 +99,7 @@ class DojoController extends Controller
                 'name' => 'required|string|max:255',
                 'address' => 'required|string',
                 'sensei_name' => 'nullable|string',
+            'sensei_user_id' => 'nullable|integer|exists:users,id',
             'sensei_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
                 'phone_number' => 'nullable|string',
                 'sk_number' => 'nullable|string',
@@ -122,6 +124,9 @@ class DojoController extends Controller
                 $validated['sensei_photo_path'] = $request->file('sensei_photo')->store('coach-photos', 'public');
             }
             unset($validated['sensei_photo']);
+            if (!empty($validated['sensei_user_id'])) {
+                $validated['sensei_name'] = User::findOrFail($validated['sensei_user_id'])->name;
+            }
             Dojo::create($validated);
 
             return redirect()->route('admin.dojos.index')
@@ -142,7 +147,7 @@ class DojoController extends Controller
         $provinces = Province::all();
         $cities = City::where('province_id', $dojo->city->province_id)->get();
 
-        return view('admin.dojos.edit', compact('dojo', 'provinces', 'cities'));
+        return view('admin.dojos.edit', compact('dojo', 'provinces', 'cities') + ['senseiUsers' => User::orderBy('name')->get(['id', 'name'])]);
     }
 
     public function update(Request $request, Dojo $dojo)
@@ -151,6 +156,7 @@ class DojoController extends Controller
             'name' => 'required|string|max:255',
             'address' => 'required|string',
             'sensei_name' => 'nullable|string',
+            'sensei_user_id' => 'nullable|integer|exists:users,id',
             'sensei_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
             'phone_number' => 'nullable|string',
             'sk_number' => 'nullable|string',
@@ -172,6 +178,9 @@ class DojoController extends Controller
         }
         unset($validated['sk_document']);
 
+        if (!empty($validated['sensei_user_id'])) {
+            $validated['sensei_name'] = User::findOrFail($validated['sensei_user_id'])->name;
+        }
         $dojo->update($validated);
         if (!empty($validated['sk_document_path']) && $oldDocument) Storage::disk('local')->delete($oldDocument);
 

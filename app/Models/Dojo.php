@@ -24,6 +24,7 @@ class Dojo extends Model
         'city_id',
         'address',
         'sensei_name',
+        'sensei_user_id',
         'sensei_photo_path',
         'phone_number',
         'sk_number',
@@ -52,5 +53,23 @@ class Dojo extends Model
     {
         // Dojo memiliki banyak User melalui kolom dojo_id
         return $this->hasMany(User::class, 'dojo_id');
+    }
+
+    public function sensei()
+    {
+        return $this->belongsTo(User::class, 'sensei_user_id');
+    }
+
+    public function getSenseiNameAttribute($value): ?string
+    {
+        return $this->sensei_user_id ? ($this->sensei?->name ?? $value) : $value;
+    }
+
+    public function getSenseiPhotoUrlAttribute(): ?string
+    {
+        $photo = $this->sensei_user_id ? $this->sensei?->photo : null;
+        $photo = $photo ?: $this->sensei_photo_path;
+
+        return $photo ? asset('storage/'.$photo) : null;
     }
 }
