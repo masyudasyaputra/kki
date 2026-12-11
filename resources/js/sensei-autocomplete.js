@@ -8,7 +8,7 @@ export default function senseiAutocomplete(users, selected = '') {
         notify() { this.$dispatch('sensei-selected', { id: this.selected, name: this.search }); },
         get matches() {
             const term = this.search.trim().toLocaleLowerCase('id');
-            return term ? this.users.filter(user => user.name.toLocaleLowerCase('id').includes(term)).slice(0, 20) : [];
+            return term ? this.users.filter(user => `${user.name} ${user.email ?? ''}`.toLocaleLowerCase('id').includes(term)).slice(0, 20) : [];
         },
         edit() { this.selected = ''; this.active = -1; this.open = !!this.search.trim(); this.notify(); },
         choose(user) { this.selected = String(user.id); this.search = user.name; this.open = false; this.active = -1; this.notify(); },
