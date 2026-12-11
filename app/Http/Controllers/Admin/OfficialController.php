@@ -112,8 +112,9 @@ class OfficialController extends Controller
         $provinces = Province::when(!RoleAccess::nationalOfficials(auth()->user()), fn ($q) => $q->whereKey(auth()->user()->province_id))->orderBy('name')->get();
         // Ambil data kota berdasarkan provinsi yang sedang dipilih si pengurus
         $cities = City::where('province_id', $official->province_id)->get();
+        $candidates = $this->linkableUsers()->orderBy('name')->get(['id', 'name', 'email']);
 
-        return view('admin.officials.edit', compact('official', 'provinces', 'cities'));
+        return view('admin.officials.edit', compact('official', 'provinces', 'cities', 'candidates'));
     }
 
     /**
@@ -126,6 +127,7 @@ class OfficialController extends Controller
             return app(UserController::class)->appoint($request, $official->user);
         }
         $validated = $request->validate([
+            'user_id' => ['nullable', 'integer', 'exists:users,id', 'unique:officials,user_id'],
             'name' => 'required|string|max:255',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'level' => ['required', \Illuminate\Validation\Rule::in(RoleAccess::officialLevels($request->user()))],
@@ -137,6 +139,13 @@ class OfficialController extends Controller
             'sk_expiry_date' => 'required|date',
             'sk_document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ]);
+
+        $linkedUser = null;
+        if (!empty($validated['user_id'])) {
+            $linkedUser = $this->linkableUsers()->findOrFail($validated['user_id']);
+            app(\App\Services\OfficialReview::class)->authorize($request->user(), $linkedUser);
+            $validated['name'] = $linkedUser->name;
+        }
 
         app(\App\Services\OfficialReview::class)->authorizeRegion($request->user(), $validated);
         $validated['province_id'] = $validated['level'] === 'pusat' ? null : $validated['province_id'];
@@ -153,7 +162,17 @@ class OfficialController extends Controller
         if ($photo === false) throw \Illuminate\Validation\ValidationException::withMessages(['photo' => 'Foto belum dapat disimpan. Silakan coba lagi.']);
         if ($photo) $validated['photo_path'] = $photo;
         try {
-            \Illuminate\Support\Facades\DB::transaction(fn () => $official->update($validated));
+            \Illuminate\Support\Facades\DB::transaction(function () use ($official, $validated, $linkedUser, $photo) {
+                if ($linkedUser) {
+                    if ($photo) $validated['photo_path'] = null;
+                    $linkedUser = User::whereKey($linkedUser->id)->lockForUpdate()->firstOrFail();
+                    if ($linkedUser->official()->exists()) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(['user_id' => 'Pengguna ini sudah terhubung dengan data pengurus lain.']);
+                    }
+                    if ($photo) $linkedUser->forceFill(['photo' => $photo])->save();
+                }
+                $official->update($validated);
+            });
         } catch (\Throwable $error) {
             if ($photo) Storage::disk('public')->delete($photo);
             if (!empty($validated['sk_document_path'])) Storage::disk('local')->delete($validated['sk_document_path']);
@@ -187,6 +206,25 @@ class OfficialController extends Controller
         if (!$actor->hasRole(['pengprov', 'admin_pengprov', 'verifikator_pengurus_provinsi'])) {
             abort_unless($actor->city_id && (int) $actor->city_id === (int) $official->city_id, 403);
         }
+    }
+
+    private function linkableUsers()
+    {
+        $actor = auth()->user();
+        $query = User::whereDoesntHave('official');
+        if (!RoleAccess::reviewsOfficials($actor)) return $query->whereRaw('1 = 0');
+        if (!RoleAccess::nationalOfficials($actor)) {
+            $query->where('province_id', $actor->province_id ?: 0);
+            if (!$actor->hasRole(['pengprov', 'admin_pengprov', 'verifikator_pengurus_provinsi'])) {
+                $query->where('city_id', $actor->city_id ?: 0);
+            }
+            foreach (RoleAccess::NATIONAL as $role) {
+                $query->where('role', '!=', $role)
+                    ->where(fn ($q) => $q->whereNull('roles')->orWhereJsonDoesntContain('roles', $role))
+                    ->where(fn ($q) => $q->whereNull('positions')->orWhereJsonDoesntContain('positions', $role));
+            }
+        }
+        return $query;
     }
 
 }

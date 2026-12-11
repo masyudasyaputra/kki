@@ -63,6 +63,22 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            @if(\App\Services\RoleAccess::reviewsOfficials(auth()->user()))
+                            <div class="md:col-span-2" x-data>
+                                <label for="linked-user-search" class="block text-xs font-semibold text-slate-700 mb-1.5">Hubungkan ke pengguna terdaftar</label>
+                                <input id="linked-user-search" type="search" placeholder="Cari nama atau email pengguna"
+                                    class="w-full h-10 px-3 border border-slate-200 rounded-lg text-xs mb-2"
+                                    @input="const term = $event.target.value.toLowerCase(); Array.from($refs.users.options).forEach(option => option.hidden = !!option.value && !option.text.toLowerCase().includes(term))">
+                                <select id="linked-user" name="user_id" x-ref="users" class="w-full h-10 px-3 border border-slate-200 rounded-lg text-xs">
+                                    <option value="">Tidak dihubungkan ke akun</option>
+                                    @foreach($candidates as $candidate)
+                                        <option value="{{ $candidate->id }}" @selected((string) old('user_id') === (string) $candidate->id)>{{ $candidate->name }} — {{ $candidate->email }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1.5 text-xs text-slate-500">Nama dan foto akan mengikuti akun yang dipilih. Hanya pengguna yang belum terhubung ke pengurus lain yang tersedia. Hak akses akun tetap.</p>
+                                @error('user_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                            @endif
                             <div class="md:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">
                                     Nama Lengkap & Gelar <span class="text-red-500">*</span>

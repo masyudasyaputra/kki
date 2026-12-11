@@ -272,6 +272,28 @@ class OfficialAppointmentTest extends TestCase
         $this->assertDatabaseHas('registration_counters', ['type' => 'official', 'last_number' => 2]);
     }
 
+    public function test_manual_official_can_be_linked_to_an_existing_account_without_changing_access(): void
+    {
+        $actor = $this->account('pb');
+        $user = $this->account('member');
+        $user->forceFill(['photo' => 'member-photos/existing.jpg'])->save();
+        $this->actingAs($actor)->post(route('admin.officials.store'), $this->payload(['name' => 'Nama Manual']))->assertSessionHasNoErrors();
+        $official = Official::firstOrFail();
+        $id = $official->official_number;
+        $this->get(route('admin.officials.edit', $official))->assertOk()->assertSee('name="user_id"', false)->assertSee($user->email);
+        $this->put(route('admin.officials.update', $official), $this->payload(['name' => 'Nama Manual', 'user_id' => $user->id]))->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame($user->id, $official->fresh()->user_id);
+        $this->assertSame($user->name, $official->fresh()->name);
+        $this->assertSame(url('storage/member-photos/existing.jpg'), $official->fresh()->photo_url);
+        $this->assertSame($id, $official->fresh()->official_number);
+        $this->assertSame('member', $user->fresh()->role);
+        $this->assertSame(1, Official::count());
+        $this->post(route('admin.officials.store'), $this->payload(['name' => 'Pengurus Lain']))->assertSessionHasNoErrors();
+        $other = Official::latest('id')->firstOrFail();
+        $this->put(route('admin.officials.update', $other), $this->payload(['name' => 'Pengurus Lain', 'user_id' => $user->id]))->assertSessionHasErrors('user_id');
+        $this->actingAs($this->account('pengprov', 2))->put(route('admin.officials.update', $other), $this->payload(['name' => 'Pengurus Lain', 'user_id' => $actor->id]))->assertForbidden();
+    }
+
     public function test_manual_official_photo_is_uploaded_displayed_replaced_and_validated(): void
     {
         $this->actingAs($this->account('pb'));
