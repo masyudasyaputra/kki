@@ -2,7 +2,7 @@
 @section('title', 'Pengurus')
 @section('content')
 <section class="pp-page-hero"><div class="pp-wrap pp-page-hero-inner">
-    <p class="pp-eyebrow">Kepengurusan KKI</p><h1>Struktur Organisasi</h1>
+    <p class="pp-eyebrow">Kepengurusan KKI</p><h1 class="pp-display">Struktur Organisasi</h1>
     <p>Susunan pengurus KKI tingkat pusat, provinsi, dan cabang berdasarkan jabatan dan wilayah tugas.</p>
     <div class="pp-page-stat"><strong>{{ number_format($officials->total()) }}</strong><span>pengurus aktif</span></div>
 </div></section>
@@ -33,7 +33,6 @@
                     <div class="public-official-photo {{ $official->photo_url ? '' : 'is-fallback' }}"><img src="{{ $official->photo_url ?: asset('images/logo-kki.png') }}" alt="{{ $official->photo_url ? 'Foto '.($official->user?->name ?? $official->name) : 'Logo KKI' }}" loading="lazy" width="80" height="100"></div>
                     <div><h4>{{ $official->user?->name ?? $official->name }}</h4><p class="public-official-position"><x-sidebar-icon name="membership" /><span>{{ $official->position }}</span></p></div>
                 </div>
-                <dl class="public-official-facts"><div><dt><x-sidebar-icon name="map-pin" /><span class="sr-only">Wilayah tugas</span></dt><dd>{{ collect([$official->city?->name, $official->province?->name])->filter()->unique()->implode(' · ') ?: 'Wilayah belum tercatat' }}</dd></div></dl>
             </article>
                         @endforeach</div>
                     </section>
