@@ -23,6 +23,7 @@
             <a href="{{ route('public.agenda') }}" @if(request()->routeIs('public.agenda')) aria-current="page" @endif>Agenda UKT</a>
             <a href="{{ route('public.dojos') }}" @if(request()->routeIs('public.dojos')) aria-current="page" @endif>Direktori dojo</a>
             <a href="{{ route('public.members') }}" @if(request()->routeIs('public.members')) aria-current="page" @endif>Direktori anggota</a>
+            <a href="{{ route('public.officials') }}" @if(request()->routeIs('public.officials')) aria-current="page" @endif>Pengurus</a>
             <a href="{{ url('/') }}#layanan">Layanan</a>
             <a href="{{ auth()->check() ? route('dashboard') : route('login', [], false) }}">{{ auth()->check() ? 'Dashboard' : 'Masuk portal' }}</a>
             @guest<a href="{{ route('register', [], false) }}" class="pp-btn pp-red">Daftar anggota <span aria-hidden="true">↗</span></a>@endguest
@@ -35,6 +36,7 @@
         <a href="{{ route('public.agenda') }}" @click="menuOpen = false">Agenda UKT</a>
         <a href="{{ route('public.dojos') }}" @click="menuOpen = false">Direktori dojo</a>
         <a href="{{ route('public.members') }}" @click="menuOpen = false">Direktori anggota</a>
+        <a href="{{ route('public.officials') }}" @click="menuOpen = false">Pengurus</a>
         <a href="{{ url('/') }}#layanan" @click="menuOpen = false">Layanan</a>
         <a href="{{ auth()->check() ? route('dashboard') : route('login', [], false) }}" @click="menuOpen = false">{{ auth()->check() ? 'Dashboard' : 'Masuk portal' }}</a>
         @guest<a href="{{ route('register', [], false) }}" @click="menuOpen = false">Daftar anggota ↗</a>@endguest

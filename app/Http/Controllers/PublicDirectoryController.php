@@ -7,12 +7,42 @@ use App\Models\City;
 use App\Models\Dojo;
 use App\Models\Exam;
 use App\Models\Province;
+use App\Models\Official;
 use App\Models\User;
 use App\Support\PageSize;
 use Illuminate\Http\Request;
 
 class PublicDirectoryController extends Controller
 {
+    public function officials(Request $request)
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'province_id' => ['nullable', 'integer', 'exists:provinces,id'],
+            'level' => ['nullable', 'in:pusat,provinsi,pengcab'],
+        ]);
+        $query = Official::with(['province:id,name', 'city:id,name', 'user:id,name,photo'])
+            ->select(['id', 'user_id', 'name', 'photo_path', 'position', 'level', 'province_id', 'city_id', 'sk_expiry_date'])
+            ->whereDate('sk_expiry_date', '>=', today());
+        if (!empty($filters['province_id'])) $query->where('province_id', $filters['province_id']);
+        if (!empty($filters['level'])) $query->where('level', $filters['level']);
+        if (!empty($filters['search'])) {
+            $term = '%'.trim($filters['search']).'%';
+            $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('position', 'like', $term)
+                ->orWhereHas('user', fn ($user) => $user->where('name', 'like', $term))
+                ->orWhereHas('city', fn ($city) => $city->where('name', 'like', $term))
+                ->orWhereHas('province', fn ($province) => $province->where('name', 'like', $term)));
+        }
+        $officials = PageSize::paginate($query
+            ->orderByRaw("CASE level WHEN 'pusat' THEN 0 WHEN 'provinsi' THEN 1 ELSE 2 END")
+            ->orderBy('province_id')->orderBy('city_id')
+            ->orderByRaw("CASE WHEN LOWER(position) LIKE 'ketua%' THEN 0 WHEN LOWER(position) LIKE 'wakil ketua%' THEN 1 WHEN LOWER(position) LIKE 'sekretaris%' THEN 2 WHEN LOWER(position) LIKE 'bendahara%' THEN 3 ELSE 4 END")
+            ->orderBy('name')->orderBy('id'), $request, 18);
+        $provinces = Province::orderBy('name')->get(['id', 'name']);
+
+        return view('public.officials', compact('officials', 'provinces', 'filters'));
+    }
+
     public function agenda(Request $request)
     {
         $filters = $request->validate([

@@ -28,6 +28,7 @@ $navigation = [
  ['label' => 'Agenda UKT', 'href' => route('public.agenda')],
  ['label' => 'Direktori dojo', 'href' => route('public.dojos')],
  ['label' => 'Direktori anggota', 'href' => route('public.members')],
+ ['label' => 'Pengurus', 'href' => route('public.officials')],
 ];
 $services = [
  ['Keanggotaan', 'Lengkapi profil, akses kartu anggota dengan QR, dan lihat informasi sabuk serta dojo Anda.', 'Buka ruang anggota', $entryUrl, 'M8 7h8M8 11h5M4 3h16v18H4zM8 16h2v2H8zM14 16h2v2h-2z'],
