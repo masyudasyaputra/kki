@@ -89,7 +89,7 @@ class MemberController extends Controller
         $member = User::members()->findOrFail($member);
         $sections = [
             'profile' => ['name' => 'required|string|max:255', 'parent_name' => 'nullable|string|max:255'],
-            'training' => ['dojo_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('dojos', 'id')->where('city_id', $member->city_id)],
+            'training' => ['dojo_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('dojos', 'id')],
                 'belt_level_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('belt_levels', 'id')->where('is_active', true)], 'first_coach' => 'nullable|string|max:255'],
             'contact' => ['email' => ['required', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users')->ignore($member->id)],
                 'whatsapp' => ['nullable', 'regex:/^[0-9]{8,16}$/', \Illuminate\Validation\Rule::unique('users')->ignore($member->id)],
