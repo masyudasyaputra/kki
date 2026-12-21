@@ -27,8 +27,18 @@ class EventController extends Controller
     public function register(Request $request, Event $event)
     {
         $user = $request->user();
-        abort_unless($user->hasRole('member') && $user->registration_type !== 'official', 403, 'Pendaftaran acara hanya tersedia untuk anggota karateka yang sudah terdaftar.');
-        abort_unless($user->is_active && (!array_key_exists('verification_status', $user->getAttributes()) || $user->verification_status === 'approved'), 403, 'Keanggotaan harus aktif dan terverifikasi untuk mendaftar acara.');
+        if (!$user->hasRole('member') || $user->registration_type === 'official') {
+            return response()->view('events.registration-denied', [
+                'event' => $event,
+                'reason' => 'Pendaftaran acara hanya tersedia untuk anggota karateka yang terdaftar di SIM KKI.',
+            ], 403);
+        }
+        if (!$user->is_active || (array_key_exists('verification_status', $user->getAttributes()) && $user->verification_status !== 'approved')) {
+            return response()->view('events.registration-denied', [
+                'event' => $event,
+                'reason' => 'Keanggotaan harus aktif dan terverifikasi untuk mendaftar acara.',
+            ], 403);
+        }
 
         $registration = \Illuminate\Support\Facades\DB::transaction(function () use ($event, $user) {
             $locked = Event::query()->lockForUpdate()->findOrFail($event->id);

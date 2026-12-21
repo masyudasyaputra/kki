@@ -1323,6 +1323,28 @@ a.pp-stat:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 .attendance-hint { margin-top:20px; color:#6f666a; font-size:13px; line-height:1.65; }.attendance-confirm { display:flex; width:100%; min-height:50px; align-items:center; justify-content:center; gap:9px; margin-top:16px; border:0; border-radius:10px; background:#762137; color:#fff; font-size:14px; font-weight:750; cursor:pointer; }.attendance-confirm:hover { background:#5d192c; }.attendance-confirm:focus-visible,.attendance-back:focus-visible { outline:3px solid #bb8a98; outline-offset:3px; }.attendance-confirm-link { text-decoration:none; }.attendance-privacy-note { margin-top:12px; color:#9a9094; font-size:10px; text-align:center; }.attendance-success { display:flex; flex-direction:column; gap:5px; margin-top:24px; border:1px solid #b9e4ca; border-radius:12px; background:#effaf3; padding:15px; color:#176b3f; font-size:13px; }.attendance-success span { font-size:12px; }.attendance-secondary { display:inline-flex; margin-top:18px; color:#762137; font-size:13px; font-weight:700; text-decoration:none; }.attendance-footer { margin-top:17px; color:#9b9296; font-size:10px; text-align:center; }
 .attendance-denied-card { text-align:left; }.attendance-denied-card .attendance-back { margin-bottom:4px; }.attendance-denied-message { margin-top:15px; color:#62585d; font-size:14px; line-height:1.7; }.attendance-denied-help { margin-top:21px; border-radius:12px; background:#f8f5f6; padding:15px; color:#42373c; font-size:12px; }.attendance-denied-help p { margin-top:6px; color:#756b70; line-height:1.6; }.attendance-denied-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }.attendance-denied-actions .attendance-confirm { min-height:48px; margin:0; }.attendance-register-link,.attendance-detail-link { display:flex; min-height:48px; align-items:center; justify-content:center; gap:8px; border:1px solid #e6d9de; border-radius:10px; background:#fff; color:#762137; font-size:13px; font-weight:750; text-decoration:none; }.attendance-register-link:hover,.attendance-detail-link:hover { background:#faf5f7; }.attendance-detail-link { grid-column:1/-1; min-height:42px; border-color:transparent; background:transparent; color:#67575e; }.attendance-denied-actions :is(a):focus-visible { outline:3px solid #bb8a98; outline-offset:3px; }
 @media(max-width:520px) { .attendance-page { min-height:calc(100vh - 180px); padding:25px 14px; }.attendance-card { border-radius:17px; }.attendance-member { flex-wrap:wrap; }.attendance-verified { width:100%; margin-left:54px; } }
+/* Friendly registration access state instead of the generic framework 403 page. */
+.event-access-page { display:flex; min-height:clamp(560px,calc(100svh - 190px),900px); flex-direction:column; align-items:center; justify-content:center; padding:48px 18px 36px; background:linear-gradient(145deg,#faf8f9,#f2edef); }
+.event-access-card { width:min(100%,560px); padding:clamp(24px,5vw,42px); border:1px solid #e8e0e3; border-radius:22px; background:#fff; box-shadow:0 22px 60px #35151f12; }
+.event-access-back { display:inline-flex; align-items:center; gap:8px; color:#6b5860; font-size:13px; font-weight:650; text-decoration:none; }
+.event-access-back svg { width:16px; height:16px; }
+.event-access-icon { display:grid; width:58px; height:58px; place-items:center; margin:30px auto 18px; border-radius:18px; background:#fff5df; color:#a66d09; }
+.event-access-eyebrow { color:#762137; font-size:10px; font-weight:800; letter-spacing:.13em; }
+.event-access-card h1 { margin-top:8px; color:#251a1e; font-size:clamp(27px,5vw,36px); font-weight:800; line-height:1.12; letter-spacing:-.035em; }
+.event-access-event { margin-top:8px; color:#74676d; font-size:14px; font-weight:650; }
+.event-access-reason { display:flex; align-items:flex-start; gap:10px; margin-top:22px; border:1px solid #f1dfb4; border-radius:12px; background:#fffaf0; padding:14px; color:#725315; font-size:13px; line-height:1.65; }
+.event-access-reason svg { width:18px; height:18px; flex:none; margin-top:1px; }
+.event-access-help { margin-top:13px; border-radius:12px; background:#f8f5f6; padding:15px; color:#42373c; font-size:12px; }
+.event-access-help p { margin-top:5px; color:#756b70; line-height:1.65; }
+.event-access-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+.event-access-actions a { display:flex; min-height:46px; align-items:center; justify-content:center; border-radius:10px; font-size:13px; font-weight:750; text-decoration:none; }
+.event-access-primary { background:#762137; color:#fff; }
+.event-access-primary:hover { background:#5d192c; }
+.event-access-secondary { border:1px solid #e6d9de; background:#fff; color:#762137; }
+.event-access-secondary:hover { background:#faf5f7; }
+.event-access-actions a:focus-visible,.event-access-back:focus-visible { outline:3px solid #bb8a98; outline-offset:3px; }
+.event-access-footer { margin-top:17px; color:#9b9296; font-size:10px; text-align:center; }
+@media(max-width:520px) { .event-access-page { min-height:calc(100svh - 160px); padding:28px 14px; }.event-access-card { border-radius:17px; }.event-access-actions { grid-template-columns:1fr; } }
 /* Public navigation sign-out control */
 .pp-logout-form { display:inline-flex; margin:0; }
 .pp-logout-icon { display:grid; width:36px; height:36px; place-items:center; border:1px solid #ffffff35; border-radius:9px; background:transparent; color:#f2e7ea; cursor:pointer; transition:background .15s,color .15s,border-color .15s; }
