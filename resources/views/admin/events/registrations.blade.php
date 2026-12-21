@@ -8,9 +8,37 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-5 py-3">Anggota</th><th class="px-5 py-3">Pembayaran</th><th class="px-5 py-3">Kehadiran</th><th class="px-5 py-3">Sertifikat</th><th class="px-5 py-3 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-slate-100">
         @forelse($registrations as $registration)
             <tr class="align-top transition hover:bg-slate-50/70"><td class="px-5 py-4"><p class="font-semibold text-slate-900">{{ $registration->user->name }}</p><p class="mt-1 text-xs text-slate-500">{{ $registration->user->email }}</p><p class="mt-1 text-xs text-slate-500">{{ $registration->user->member_number ?? 'Nomor anggota belum tersedia' }}</p></td>
-                <td class="px-5 py-4"><span @class(['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-emerald-50 text-emerald-700' => $registration->payment_status === 'paid' || $registration->payment_status === 'not_required', 'bg-amber-50 text-amber-800' => in_array($registration->payment_status, ['pending','proof_submitted']), 'bg-rose-50 text-rose-700' => $registration->payment_status === 'rejected'])>{{ ['paid'=>'Lunas','pending'=>'Belum ada bukti','proof_submitted'=>'Perlu diperiksa','rejected'=>'Bukti ditolak','not_required'=>'Gratis'][$registration->payment_status] ?? $registration->payment_status }}</span>@if($registration->fee_amount > 0)<p class="mt-1 text-xs text-slate-500">Rp {{ number_format($registration->fee_amount, 0, ',', '.') }}</p>@endif@if($registration->payment_review_note)<p class="mt-2 max-w-48 text-xs text-rose-700">{{ $registration->payment_review_note }}</p>@endif</td>
+                @php
+                    $paymentBadgeClass = match ($registration->payment_status) {
+                        'paid', 'not_required' => 'bg-emerald-50 text-emerald-700',
+                        'pending', 'proof_submitted' => 'bg-amber-50 text-amber-800',
+                        'rejected' => 'bg-rose-50 text-rose-700',
+                        default => 'bg-slate-100 text-slate-700',
+                    };
+                    $paymentLabel = ['paid'=>'Lunas','pending'=>'Belum ada bukti','proof_submitted'=>'Perlu diperiksa','rejected'=>'Bukti ditolak','not_required'=>'Gratis'][$registration->payment_status] ?? $registration->payment_status;
+                @endphp
+                <td class="px-5 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $paymentBadgeClass }}">{{ $paymentLabel }}</span>
+                    @if($registration->fee_amount > 0)
+                        <p class="mt-1 text-xs text-slate-500">Rp {{ number_format($registration->fee_amount, 0, ',', '.') }}</p>
+                    @endif
+                    @if($registration->payment_review_note)
+                        <p class="mt-2 max-w-48 text-xs text-rose-700">{{ $registration->payment_review_note }}</p>
+                    @endif
+                </td>
                 <td class="px-5 py-4">@if($registration->checked_in_at)<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700"><x-sidebar-icon name="check"/>Hadir</span><p class="mt-1 text-xs text-slate-500">{{ $registration->checked_in_at->format('d/m/Y H:i') }}</p>@else<span class="text-sm text-slate-500">Belum check-in</span>@endif</td>
-                <td class="px-5 py-4">@if($registration->certificate)<span @class(['inline-flex rounded-full px-2.5 py-1 text-xs font-semibold', 'bg-emerald-50 text-emerald-700' => $registration->certificate->status === 'sent', 'bg-sky-50 text-sky-700' => $registration->certificate->status === 'issued'])>{{ $registration->certificate->status === 'sent' ? 'Terkirim' : 'Terbit' }}</span><p class="mt-1 font-mono text-xs text-slate-500">{{ $registration->certificate->number }}</p>@else<span class="text-sm text-slate-500">Belum diterbitkan</span>@endif</td>
+                @php
+                    $certificateBadgeClass = $registration->certificate?->status === 'sent'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-sky-50 text-sky-700';
+                @endphp
+                <td class="px-5 py-4">
+                    @if($registration->certificate)
+                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $certificateBadgeClass }}">{{ $registration->certificate->status === 'sent' ? 'Terkirim' : 'Terbit' }}</span>
+                        <p class="mt-1 font-mono text-xs text-slate-500">{{ $registration->certificate->number }}</p>
+                    @else
+                        <span class="text-sm text-slate-500">Belum diterbitkan</span>
+                    @endif
+                </td>
                 <td class="px-5 py-4"><div class="flex flex-wrap justify-end gap-2">
                     @if(!$registration->checked_in_at)<form method="POST" action="{{ route('admin.events.check-in', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Catat kehadiran {{ $registration->user->name }}" title="Check-in"><x-sidebar-icon name="check"/><span>Check-in</span></button></form>@endif
                     @if($registration->payment_status==='proof_submitted')<a class="event-icon-button" href="{{ route('admin.events.payment.proof', [$event,$registration]) }}" target="_blank" rel="noopener"><x-sidebar-icon name="eye"/><span>Lihat bukti</span></a><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}">@csrf<input type="hidden" name="decision" value="approved"><button class="event-icon-button border-emerald-200 text-emerald-700 hover:bg-emerald-50" aria-label="Setujui bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="check"/><span>Setujui</span></button></form><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}" class="flex gap-1"><input type="hidden" name="decision" value="rejected"><input name="payment_review_note" required maxlength="1000" placeholder="Alasan penolakan" class="w-36 rounded border border-slate-300 px-2 text-xs"><button class="event-icon-button border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="Tolak bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="close"/><span>Tolak</span></button></form>@elseif($registration->payment_status==='pending')<form method="POST" action="{{ route('admin.events.payment', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Catat pembayaran manual {{ $registration->user->name }} lunas" title="Tandai lunas"><x-sidebar-icon name="receipt"/><span>Catat manual</span></button></form>@endif
