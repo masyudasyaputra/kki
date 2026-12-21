@@ -1,0 +1,3 @@
+@extends('layouts.public')
+@section('title', 'Verifikasi Sertifikat Acara')
+@section('content')<section class="pp-wrap max-w-2xl py-16"><div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-8"><p class="font-bold uppercase tracking-widest text-emerald-800">Sertifikat valid</p><h1 class="mt-3 text-3xl font-black">{{ $certificate->snapshot['participant_name'] }}</h1><p class="mt-3 text-slate-700">{{ $certificate->snapshot['event_title'] }} · {{ \Illuminate\Support\Carbon::parse($certificate->snapshot['event_date'])->format('d/m/Y') }}</p><p class="mt-4 font-mono text-sm">{{ $certificate->number }}</p></div></section>@endsection

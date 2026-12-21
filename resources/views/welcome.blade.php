@@ -26,6 +26,7 @@ $navigation = [
  ['label' => 'Layanan', 'href' => '#layanan'],
  ['label' => 'Alur anggota', 'href' => '#alur'],
  ['label' => 'Agenda UKT', 'href' => route('public.agenda')],
+ ['label' => 'Events', 'href' => route('events.index')],
  ['label' => 'Direktori dojo', 'href' => route('public.dojos')],
  ['label' => 'Direktori anggota', 'href' => route('public.members')],
  ['label' => 'Pengurus', 'href' => route('public.officials')],
@@ -69,6 +70,7 @@ $faqs = [
 @foreach($navigation as $item)<a href="{{ $item['href'] }}">{{ $item['label'] }}</a>
 @endforeach
 <a href="{{ $entryUrl }}">{{ auth()->check() ? 'Dashboard' : 'Masuk portal' }}</a>
+@auth<form method="POST" action="{{ route('logout') }}" class="pp-logout-form">@csrf<button type="submit" class="pp-logout-icon" aria-label="Keluar dari akun" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 012 2v12a2 2 0 01-2 2h-7"/></svg></button></form>@endauth
 @guest<a href="{{ route('register', [], false) }}" class="pp-btn pp-red">Daftar anggota ↗</a>
 @endguest
 </nav>
@@ -80,6 +82,7 @@ $faqs = [
 @foreach($navigation as $item)<a href="{{ $item['href'] }}" @click="menuOpen = false">{{ $item['label'] }}</a>
 @endforeach
 <a href="{{ $entryUrl }}" @click="menuOpen = false">{{ auth()->check() ? 'Dashboard' : 'Masuk portal' }}</a>
+@auth<form method="POST" action="{{ route('logout') }}" class="pp-mobile-logout">@csrf<button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h7a2 2 0 012 2v12a2 2 0 01-2 2h-7"/></svg>Keluar</button></form>@endauth
 @guest<a href="{{ route('register', [], false) }}" @click="menuOpen = false">Daftar anggota ↗</a>
 @endguest
 </nav>
@@ -228,6 +231,28 @@ $faqs = [
 <div class="pp-section-action"><a href="{{ route('public.agenda') }}" class="pp-btn pp-outline-dark">Lihat semua agenda UKT <span aria-hidden="true">↗</span></a></div>
 </div>
 </section>
+<section id="events" class="pp-section">
+<div class="pp-wrap">
+<div class="pp-head">
+<div><p class="pp-eyebrow">Kegiatan KKI</p><h2 class="pp-display pp-title">Belajar, berlatih,<br>dan bertumbuh bersama.</h2></div>
+<p class="pp-copy">Seminar, pelatihan, dan kegiatan KKI. Pendaftaran hanya tersedia bagi anggota karateka yang sudah terdaftar dan aktif di SIM KKI.</p>
+</div>
+@if ($events->isNotEmpty())
+<div class="pp-agenda-list">
+@forelse ($events as $event)
+<article class="pp-agenda-item">
+<time class="pp-date" datetime="{{ $event->starts_at->toDateString() }}"><strong>{{ $event->starts_at->format('d') }}</strong><span>{{ $event->starts_at->locale('id')->translatedFormat('M Y') }}</span></time>
+<div><span class="pp-status">{{ $event->category }}</span><h3>{{ $event->title }}</h3><p>{{ $event->starts_at->translatedFormat('l, H.i') }} WIB · {{ $event->location }}</p><p>{{ $event->fee_amount > 0 ? 'Biaya Rp '.number_format($event->fee_amount, 0, ',', '.') : 'Gratis' }}{{ $event->capacity ? ' · '.max(0, $event->capacity - $event->registered_count).' tempat tersisa' : '' }}</p></div>
+<a href="{{ route('events.show', $event) }}" class="pp-link">Detail & daftar ↗</a>
+</article>
+@empty
+<div class="pp-empty"><span class="pp-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M9 15h6"/></svg></span><div><h3>Belum ada Events yang dipublikasikan.</h3><p>Acara KKI yang akan datang akan tampil di sini setelah diterbitkan pengurus.</p></div></div>
+@endforelse
+</div>
+@endif
+<div class="pp-section-action"><a href="{{ route('events.index') }}" class="pp-btn pp-outline-dark">Lihat semua Events <span aria-hidden="true">↗</span></a></div>
+</div>
+</section>
 <section id="dojo" class="pp-section pp-directory pp-directory-compact" x-data="dojoDirectory">
 <div class="pp-wrap">
 <div class="pp-split">
@@ -341,6 +366,7 @@ $faqs = [
 <a href="#tentang">Tentang KKI</a>
 <a href="#layanan">Layanan</a>
 <a href="{{ route('public.agenda') }}">Agenda UKT</a>
+<a href="{{ route('events.index') }}">Events</a>
 <a href="{{ route('public.dojos') }}">Direktori dojo</a>
 <a href="{{ route('public.members') }}">Direktori anggota</a>
 <a href="#bantuan">Bantuan</a>

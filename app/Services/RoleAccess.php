@@ -6,6 +6,13 @@ use App\Models\User;
 
 class RoleAccess
 {
+    public const EVENT_MANAGERS = ['pb', 'super_admin', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'pengelola_sertifikat_pb', 'admin_utama_bantuan_teknis', 'bantuan_admin_surat_menyurat'];
+
+    public static function managesEvents(User $user): bool
+    {
+        return $user->hasRole(self::EVENT_MANAGERS);
+    }
+
     public const SERVICE_POSITIONS = [
         'koordinator_nasional_sim_kki' => 'Koordinator Nasional SIM-KKI',
         'admin_utama_bantuan_teknis' => 'Admin Utama & Bantuan Teknis Sistem',

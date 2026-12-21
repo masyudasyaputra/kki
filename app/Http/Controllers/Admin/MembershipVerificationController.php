@@ -33,6 +33,7 @@ class MembershipVerificationController extends Controller
 
     public function show(Request $request, int $member, MembershipReview $review)
     {
+        abort_if((int) $member === (int) $request->user()->id, 403, 'Anda tidak dapat membuka atau memverifikasi pendaftaran keanggotaan atas nama sendiri.');
         $member = $review->members($request->user())->with(['province', 'city', 'dojo', 'beltLevel'])->findOrFail($member);
         $fields = $review->data($member);
         $fingerprint = $review->fingerprint($member);

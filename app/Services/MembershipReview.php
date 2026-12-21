@@ -28,7 +28,9 @@ class MembershipReview
 
     public function members(User $actor): Builder
     {
-        $query = User::members();
+        // A reviewer must never see or decide their own member application,
+        // even when a staff account also carries the member role.
+        $query = User::members()->whereKeyNot($actor->id);
         // A pending non-karateka account also uses the restricted member role.
         // Registration type determines eligibility for membership verification.
         if ($query->getModel()->getConnection()->getSchemaBuilder()->hasColumn('users', 'registration_type')) {

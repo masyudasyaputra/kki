@@ -64,7 +64,7 @@
 
         @if ($hasRole('member'))
             <p class="sidebar-section-label">Ruang Karateka</p>
-            @foreach ([['member.card', 'membership', 'Kartu Anggota'], ['member.exams', 'exam', 'Ujian Saya'], ['member.payments', 'wallet', 'Pembayaran'], ['member.certificates', 'certificate', 'Sertifikat Saya'], ['profile.edit', 'user', 'Profil Saya']] as [$memberRoute, $memberIcon, $memberLabel])
+            @foreach ([['member.card', 'membership', 'Kartu Anggota'], ['member.exams', 'exam', 'Ujian Saya'], ['events.index', 'exam', 'Events'], ['member.payments', 'wallet', 'Pembayaran'], ['member.certificates', 'certificate', 'Sertifikat Saya'], ['profile.edit', 'user', 'Profil Saya']] as [$memberRoute, $memberIcon, $memberLabel])
                 <a href="{{ route($memberRoute) }}" class="sidebar-link {{ request()->routeIs($memberRoute) ? 'is-active' : '' }}" @if(request()->routeIs($memberRoute)) aria-current="page" @endif><x-sidebar-icon :name="$memberIcon" /><span>{{ $memberLabel }}</span></a>
             @endforeach
             @if($u->registration_type !== 'official')<a href="{{ route('qualifications.index') }}" class="sidebar-link {{ request()->routeIs('qualifications.*') ? 'is-active' : '' }}"><x-sidebar-icon name="certificate" /><span>Kompetensi Wasit/Juri</span></a>@endif
@@ -105,6 +105,7 @@
                 </div>
             </details>
         @endif
+        @if(\App\Services\RoleAccess::managesEvents($u))<a href="{{ route('admin.events.index') }}" class="sidebar-link {{ request()->routeIs('admin.events.*') ? 'is-active' : '' }}"><x-sidebar-icon name="exam" /><span>Manajemen Events</span></a>@endif
 
         <a class="sidebar-link {{ request()->routeIs('privacy.index') ? 'is-active' : '' }}" href="{{ route('privacy.index') }}"><x-sidebar-icon name="settings" /><span>Privasi & PDP</span></a>
         @if($isSuperAdmin)<a class="sidebar-link {{ request()->routeIs('privacy.admin') ? 'is-active' : '' }}" href="{{ route('privacy.admin') }}"><x-sidebar-icon name="settings" /><span>Permintaan PDP</span></a>@endif

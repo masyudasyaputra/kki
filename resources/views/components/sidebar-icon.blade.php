@@ -20,6 +20,18 @@
         'audit' => 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM9 12l2 2 4-4',
         'settings' => 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42',
         'logout' => 'M9 21H4V3h5M14 7l5 5-5 5M9 12h10',
+        'plus' => 'M12 5v14M5 12h14',
+        'edit' => 'M12 20h9M16.5 3.5a2.12 2.12 0 013 3L8 18l-4 1 1-4z',
+        'eye' => 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 100 6 3 3 0 000-6z',
+        'check' => 'M5 12l4 4L19 6',
+        'search' => 'M11 19a8 8 0 110-16 8 8 0 010 16zM21 21l-4.4-4.4',
+        'save' => 'M5 3h12l4 4v14H3V3h2zm2 0v6h10V3M7 21v-8h10v8',
+        'calendar' => 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16',
+        'close' => 'M6 6l12 12M18 6L6 18',
+        'scan' => 'M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M8 12h8M12 8v8',
+        'copy' => 'M8 8V4h12v12h-4M4 8h12v12H4z',
+        'download' => 'M12 3v12m0 0l-4-4m4 4l4-4M5 17v4h14v-4',
+        'arrow-left' => 'M19 12H5m7 7l-7-7 7-7',
     ];
 @endphp
 <svg {{ $attributes->class(['h-4 w-4 shrink-0']) }} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="{{ $paths[$name] ?? $paths['dashboard'] }}" /></svg>

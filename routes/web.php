@@ -47,6 +47,14 @@ Route::get('/', function () {
         ->limit(6)
         ->get();
 
+    $events = \App\Models\Event::query()
+        ->where('status', 'published')
+        ->where('starts_at', '>=', now()->subDay())
+        ->withCount(['registrations as registered_count' => fn ($query) => $query->where('status', 'registered')])
+        ->orderBy('starts_at')
+        ->limit(3)
+        ->get();
+
     $verifiedMemberCount = User::query()
         ->members()
         ->where('verification_status', 'approved')
@@ -54,10 +62,15 @@ Route::get('/', function () {
 
     $memberMap = app(\App\Services\PublicMemberMap::class)->summary();
 
-    return view('welcome', compact('dojos', 'dojoRegions', 'agendas', 'verifiedMemberCount', 'memberMap'));
+    return view('welcome', compact('dojos', 'dojoRegions', 'agendas', 'events', 'verifiedMemberCount', 'memberMap'));
 });
 
 Route::get('/agenda-ukt', [PublicDirectoryController::class, 'agenda'])->name('public.agenda');
+Route::get('/events', [\App\Http\Controllers\EventController::class, 'index'])->name('events.index');
+Route::get('/events/{event:slug}', [\App\Http\Controllers\EventController::class, 'show'])->name('events.show');
+Route::get('/events/presensi/{token}', [\App\Http\Controllers\EventController::class, 'attendance'])->middleware('auth')->name('events.attendance');
+Route::post('/events/presensi/{token}', [\App\Http\Controllers\EventController::class, 'checkIn'])->middleware(['auth', 'throttle:10,1'])->name('events.attendance.check-in');
+Route::get('/verifikasi-sertifikat-acara/{token}', [\App\Http\Controllers\EventController::class, 'verifyCertificate'])->name('events.certificates.verify');
 Route::get('/direktori-dojo', [PublicDirectoryController::class, 'dojos'])->name('public.dojos');
 Route::get('/direktori-anggota', [PublicDirectoryController::class, 'members'])->name('public.members');
 Route::get('/pengurus', [PublicDirectoryController::class, 'officials'])->name('public.officials');
@@ -65,6 +78,8 @@ Route::get('/verifikasi-kartu-anggota/{member}', [\App\Http\Controllers\MemberCa
     ->whereNumber('member')->middleware(['signed', 'throttle:60,1'])->name('members.verify');
 Route::view('/kebijakan-privasi', 'privacy.policy')->name('privacy.policy');
 Route::middleware('auth')->group(function () {
+    Route::post('/events/{event:slug}/register', [\App\Http\Controllers\EventController::class, 'register'])->middleware('throttle:10,1')->name('events.register');
+    Route::post('/events/{event:slug}/payment-proof', [\App\Http\Controllers\EventController::class, 'uploadPaymentProof'])->middleware('throttle:5,10')->name('events.payment-proof');
     Route::get('/privasi', [\App\Http\Controllers\PrivacyController::class, 'index'])->name('privacy.index');
     Route::put('/privasi/direktori', [\App\Http\Controllers\PrivacyController::class, 'consent'])->middleware('throttle:10,1')->name('privacy.consent');
     Route::post('/privasi/permintaan', [\App\Http\Controllers\PrivacyController::class, 'store'])->middleware('throttle:5,60')->name('privacy.store');
@@ -119,6 +134,7 @@ Route::middleware('auth')->group(function () {
 // ============================
 Route::middleware(['auth', 'role:member'])->group(function () {
     Route::get('/member/certificates/{certificate}', [\App\Http\Controllers\Admin\CertificateController::class, 'member'])->name('member.certificates.show');
+    Route::get('/member/events/{event:slug}/certificates/{certificate}', [\App\Http\Controllers\EventController::class, 'certificate'])->name('member.events.certificates.show');
     Route::get('/member/dashboard', [MemberDashboardController::class, 'index'])
         ->name('member.dashboard');
     foreach (['card', 'exams', 'payments', 'certificates'] as $section) {
@@ -134,6 +150,20 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccessControl::class
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::middleware('role:pb,super_admin,pengprov,admin_pengprov,pengcab,admin_pengcab,pengelola_sertifikat_pb,admin_utama_bantuan_teknis,bantuan_admin_surat_menyurat')->prefix('events')->name('events.')->controller(\App\Http\Controllers\Admin\EventController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{event}/edit', 'edit')->name('edit');
+            Route::put('/{event}', 'update')->name('update');
+            Route::get('/{event}/registrations', 'registrations')->name('registrations');
+            Route::post('/{event}/registrations/{registration}/check-in', 'checkIn')->name('check-in');
+            Route::post('/{event}/registrations/{registration}/payment', 'payment')->name('payment');
+            Route::post('/{event}/registrations/{registration}/payment-review', 'reviewPayment')->name('payment.review');
+            Route::get('/{event}/registrations/{registration}/payment-proof', 'paymentProof')->name('payment.proof');
+            Route::post('/{event}/registrations/{registration}/certificate', 'issueCertificate')->name('certificate.issue');
+            Route::post('/{event}/registrations/{registration}/certificate/send', 'sendCertificate')->name('certificate.send');
+        });
         Route::middleware('role:pb,super_admin,pengprov,admin_pengprov,pengcab,admin_pengcab')->group(function () {
             Route::get('/wasit-juri', [\App\Http\Controllers\Admin\QualificationReviewController::class, 'index'])->name('qualifications.index');
             Route::get('/wasit-juri/{qualification}/edit', [\App\Http\Controllers\Admin\QualificationReviewController::class, 'show'])->name('qualifications.show');
