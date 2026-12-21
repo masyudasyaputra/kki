@@ -565,6 +565,11 @@ img[src$="/images/logo-kki.png"]:not([aria-hidden="true"]) {
 .cert-dialog-heading p { margin-top: 4px; color: #94a3b8; font-size: 11px; }
 .cert-dialog-close { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: #94a3b8; font-size: 24px; }
 .cert-dialog-close:hover { background: #f1f5f9; color: #334155; }
+.event-proof-dialog { width:min(980px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:hidden; }
+.event-proof-dialog .cert-dialog-heading { padding:14px 18px; }
+.event-proof-preview { display:grid; height:min(76dvh,780px); min-height:260px; place-items:center; background:#f1f5f9; }
+.event-proof-preview iframe { display:block; width:100%; height:100%; border:0; background:white; }
+@media(max-width:640px) { .event-proof-dialog { width:calc(100vw - 16px); max-height:calc(100dvh - 16px); }.event-proof-preview { height:calc(100dvh - 100px); min-height:220px; } }
 .cert-template-form-body { padding: 22px; }
 .cert-form-section + .cert-form-section, .cert-upload-box + .cert-form-section { margin-top: 22px; }
 .cert-form-section h3 { margin-bottom: 14px; font-size: 12px; font-weight: 650; color: #1e293b; }

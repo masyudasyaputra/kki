@@ -113,7 +113,17 @@ class EventController extends Controller
         $this->authorizeManager();
         abort_unless($registration->event_id === $event->id && $registration->payment_proof_path, 404);
         abort_unless(str_starts_with($registration->payment_proof_path, 'events/payment-proofs/'.$event->id.'/'.$registration->user_id.'/'), 404);
-        return Storage::disk('local')->download($registration->payment_proof_path, 'bukti-pembayaran-event-'.$event->slug.'-'.$registration->user_id.'.'.pathinfo($registration->payment_proof_path, PATHINFO_EXTENSION));
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($registration->payment_proof_path), 404);
+
+        $mimeType = $disk->mimeType($registration->payment_proof_path);
+        abort_unless(in_array($mimeType, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true), 415);
+
+        return response()->file($disk->path($registration->payment_proof_path), [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => 'inline; filename="bukti-pembayaran-event-'.$event->slug.'-'.$registration->user_id.'.'.pathinfo($registration->payment_proof_path, PATHINFO_EXTENSION).'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function issueCertificate(Event $event, EventRegistration $registration)

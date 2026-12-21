@@ -41,7 +41,7 @@
                 </td>
                 <td class="px-5 py-4"><div class="flex flex-wrap justify-end gap-2">
                     @if(!$registration->checked_in_at)<form method="POST" action="{{ route('admin.events.check-in', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Catat kehadiran {{ $registration->user->name }}" title="Check-in"><x-sidebar-icon name="check"/><span>Check-in</span></button></form>@endif
-                    @if($registration->payment_status==='proof_submitted')<a class="event-icon-button" href="{{ route('admin.events.payment.proof', [$event,$registration]) }}" target="_blank" rel="noopener"><x-sidebar-icon name="eye"/><span>Lihat bukti</span></a><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}">@csrf<input type="hidden" name="decision" value="approved"><button class="event-icon-button border-emerald-200 text-emerald-700 hover:bg-emerald-50" aria-label="Setujui bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="check"/><span>Setujui</span></button></form><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}" class="flex gap-1"><input type="hidden" name="decision" value="rejected"><input name="payment_review_note" required maxlength="1000" placeholder="Alasan penolakan" class="w-36 rounded border border-slate-300 px-2 text-xs"><button class="event-icon-button border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="Tolak bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="close"/><span>Tolak</span></button></form>@elseif($registration->payment_status==='pending')<form method="POST" action="{{ route('admin.events.payment', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Catat pembayaran manual {{ $registration->user->name }} lunas" title="Tandai lunas"><x-sidebar-icon name="receipt"/><span>Catat manual</span></button></form>@endif
+                    @if($registration->payment_status==='proof_submitted')<button type="button" class="event-icon-button" data-event-proof-open data-proof-url="{{ route('admin.events.payment.proof', [$event,$registration]) }}" data-participant="{{ $registration->user->name }}" aria-haspopup="dialog" aria-controls="event-payment-proof-dialog"><x-sidebar-icon name="eye"/><span>Lihat bukti</span></button><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}">@csrf<input type="hidden" name="decision" value="approved"><button class="event-icon-button border-emerald-200 text-emerald-700 hover:bg-emerald-50" aria-label="Setujui bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="check"/><span>Setujui</span></button></form><form method="POST" action="{{ route('admin.events.payment.review', [$event,$registration]) }}" class="flex gap-1"><input type="hidden" name="decision" value="rejected"><input name="payment_review_note" required maxlength="1000" placeholder="Alasan penolakan" class="w-36 rounded border border-slate-300 px-2 text-xs"><button class="event-icon-button border-rose-200 text-rose-700 hover:bg-rose-50" aria-label="Tolak bukti pembayaran {{ $registration->user->name }}"><x-sidebar-icon name="close"/><span>Tolak</span></button></form>@elseif($registration->payment_status==='pending')<form method="POST" action="{{ route('admin.events.payment', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Catat pembayaran manual {{ $registration->user->name }} lunas" title="Tandai lunas"><x-sidebar-icon name="receipt"/><span>Catat manual</span></button></form>@endif
                     @if($registration->checked_in_at && ($registration->fee_amount <= 0 || $registration->payment_status === 'paid'))<form method="POST" action="{{ route('admin.events.certificate.issue', [$event,$registration]) }}">@csrf<button class="event-icon-button" aria-label="Terbitkan sertifikat {{ $registration->user->name }}" title="Terbitkan sertifikat"><x-sidebar-icon name="certificate"/><span>{{ $registration->certificate ? 'Revisi' : 'Terbitkan' }}</span></button></form>@if($registration->certificate?->status==='issued')<form method="POST" action="{{ route('admin.events.certificate.send', [$event,$registration]) }}">@csrf<button class="event-icon-button border-emerald-200 text-emerald-700 hover:bg-emerald-50" aria-label="Kirim sertifikat {{ $registration->user->name }}" title="Kirim sertifikat"><x-sidebar-icon name="save"/><span>Kirim</span></button></form>@endif @endif
                 </div></td>
             </tr>
@@ -50,4 +50,33 @@
         @endforelse
         </tbody></table></div></div>{{ $registrations->links() }}
     </div></div>
+    <dialog id="event-payment-proof-dialog" class="cert-dialog event-proof-dialog" aria-labelledby="event-payment-proof-title">
+        <div class="cert-dialog-heading">
+            <div><h2 id="event-payment-proof-title">Bukti pembayaran</h2><p id="event-payment-proof-participant">Pratinjau bukti transfer peserta</p></div>
+            <button type="button" class="cert-dialog-close" data-event-proof-close aria-label="Tutup pratinjau">×</button>
+        </div>
+        <div class="event-proof-preview"><iframe id="event-payment-proof-frame" title="Pratinjau bukti pembayaran" src="about:blank"></iframe></div>
+    </dialog>
+    <script>
+        (() => {
+            const dialog = document.getElementById('event-payment-proof-dialog');
+            const frame = document.getElementById('event-payment-proof-frame');
+            const participant = document.getElementById('event-payment-proof-participant');
+            if (!dialog || !frame || !participant) return;
+
+            document.querySelectorAll('[data-event-proof-open]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    frame.src = button.dataset.proofUrl;
+                    participant.textContent = button.dataset.participant || 'Pratinjau bukti transfer peserta';
+                    dialog.showModal();
+                });
+            });
+
+            dialog.querySelector('[data-event-proof-close]')?.addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+            dialog.addEventListener('close', () => { frame.src = 'about:blank'; });
+        })();
+    </script>
 </x-app-layout>
