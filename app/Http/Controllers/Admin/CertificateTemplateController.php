@@ -14,7 +14,8 @@ class CertificateTemplateController extends Controller
     {
         $service->authorizeTemplates($request->user());
         $templates = $service->templates($request->user())->orderBy('name')->get();
-        $templateUsage = Exam::whereIn('certificate_settings->template_id', $templates->pluck('id')->flatMap(fn ($id) => [$id, (string) $id])->all())->get(['certificate_settings'])
+        $templateIds = $templates->pluck('id')->flatMap(fn ($id) => [$id, (string) $id])->all();
+        $templateUsage = Exam::whereIn('certificate_settings->template_id', $templateIds)->get(['certificate_settings'])
             ->countBy(fn ($session) => (string) ($session->certificate_settings['template_id'] ?? ''));
         return view('admin.certificates.templates', compact('templates', 'templateUsage'));
     }

@@ -135,6 +135,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:member'])->group(function () {
     Route::get('/member/certificates/{certificate}', [\App\Http\Controllers\Admin\CertificateController::class, 'member'])->name('member.certificates.show');
     Route::get('/member/events/{event:slug}/certificates/{certificate}', [\App\Http\Controllers\EventController::class, 'certificate'])->name('member.events.certificates.show');
+    Route::get('/member/events/{event:slug}/certificates/{certificate}/thumbnail', [\App\Http\Controllers\EventController::class, 'certificateThumbnail'])->name('member.events.certificates.thumbnail');
     Route::get('/member/dashboard', [MemberDashboardController::class, 'index'])
         ->name('member.dashboard');
     foreach (['card', 'exams', 'payments', 'certificates'] as $section) {
@@ -157,6 +158,11 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccessControl::class
             Route::get('/{event}/edit', 'edit')->name('edit');
             Route::put('/{event}', 'update')->name('update');
             Route::get('/{event}/registrations', 'registrations')->name('registrations');
+            Route::get('/{event}/certificates', 'certificates')->name('certificates');
+            Route::get('/{event}/certificates/template', [\App\Http\Controllers\Admin\EventCertificateTemplateController::class, 'edit'])->name('template.edit');
+            Route::put('/{event}/certificates/template', [\App\Http\Controllers\Admin\EventCertificateTemplateController::class, 'save'])->name('template.save');
+            Route::get('/{event}/certificates/template/layout', [\App\Http\Controllers\Admin\EventCertificateTemplateController::class, 'layout'])->name('template.layout');
+            Route::post('/{event}/certificates/template/layout', [\App\Http\Controllers\Admin\EventCertificateTemplateController::class, 'saveLayout'])->name('template.layout.save');
             Route::post('/{event}/registrations/{registration}/check-in', 'checkIn')->name('check-in');
             Route::post('/{event}/registrations/{registration}/payment', 'payment')->name('payment');
             Route::post('/{event}/registrations/{registration}/payment-review', 'reviewPayment')->name('payment.review');

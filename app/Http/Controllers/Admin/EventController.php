@@ -80,6 +80,29 @@ class EventController extends Controller
         return view('admin.events.registrations', compact('event', 'registrations', 'attendanceUrl', 'attendanceQr'));
     }
 
+    public function certificates(Request $request, Event $event)
+    {
+        $this->authorizeManager();
+        $registrations = $event->registrations()
+            ->with(['user', 'certificate'])
+            ->where('status', 'registered')
+            ->when($request->filled('search'), fn ($query) => $query->whereHas('user', fn ($user) => $user->where('name', 'like', '%'.$request->search.'%')->orWhere('email', 'like', '%'.$request->search.'%')))
+            ->latest()
+            ->paginate(30)
+            ->withQueryString();
+
+        $eligibleQuery = fn () => $event->registrations()
+            ->where('status', 'registered')
+            ->whereNotNull('checked_in_at')
+            ->where(fn ($query) => $query->where('fee_amount', '<=', 0)->orWhere('payment_status', 'paid'));
+
+        $eligibleCount = $eligibleQuery()->count();
+        $issuedCount = $event->registrations()->whereHas('certificate')->count();
+        $sentCount = $event->registrations()->whereHas('certificate', fn ($query) => $query->where('status', 'sent'))->count();
+
+        return view('admin.events.certificates', compact('event', 'registrations', 'eligibleCount', 'issuedCount', 'sentCount'));
+    }
+
     public function checkIn(Event $event, EventRegistration $registration)
     {
         $this->authorizeManager(); abort_unless($registration->event_id === $event->id && $registration->status === 'registered', 404);
@@ -129,10 +152,17 @@ class EventController extends Controller
     public function issueCertificate(Event $event, EventRegistration $registration)
     {
         $this->authorizeManager(); abort_unless($registration->event_id === $event->id && $registration->status === 'registered' && $registration->checked_in_at && ($registration->fee_amount <= 0 || $registration->payment_status === 'paid'), 422, 'Sertifikat hanya bisa diterbitkan untuk peserta hadir dengan pembayaran lunas bila berbayar.');
+        $template = $event->certificateTemplate;
+        if (($template?->settings['render_mode'] ?? 'builtin') === 'pdf') {
+            $layoutKeys = array_column($template->settings['pdf_layout'] ?? [], 'key');
+            if (empty($template->settings['pdf_path']) || array_diff(['name', 'number', 'verification_qr'], $layoutKeys)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['certificate' => 'Template PDF belum memiliki koordinat Nama peserta, Nomor sertifikat, dan QR verifikasi. Atur kembali template sebelum menerbitkan sertifikat.']);
+            }
+        }
         DB::transaction(function () use ($event, $registration) {
             $existing = EventCertificate::where('event_registration_id', $registration->id)->first();
             $version = ($existing?->snapshot['revision'] ?? 0) + 1;
-            $snapshot = ['revision' => $version, 'event_title' => $event->title, 'event_date' => $event->starts_at->format('Y-m-d'), 'participant_name' => $registration->user->name, 'member_number' => $registration->user->member_number_override ?? null];
+            $snapshot = ['revision' => $version, 'event_title' => $event->title, 'event_date' => $event->starts_at->format('Y-m-d'), 'event_location' => $event->location, 'participant_name' => $registration->user->name, 'member_number' => $registration->user->member_number_override ?? $registration->user->member_number ?? null, 'event_certificate_template_name' => $event->certificateTemplate?->name, 'certificate_template' => $event->certificateTemplate?->settings];
             if ($existing) {
                 $history = $existing->previous_versions ?? []; $history[] = ['number' => $existing->number, 'verification_token' => $existing->verification_token, 'snapshot' => $existing->snapshot, 'issued_at' => $existing->issued_at?->toIso8601String()];
                 $existing->update(['number' => $existing->number.'-R'.$version, 'verification_token' => Str::random(64), 'snapshot' => $snapshot, 'previous_versions' => $history, 'status' => 'issued', 'issued_at' => now(), 'issued_by' => auth()->id(), 'sent_at' => null, 'sent_by' => null]);
@@ -147,8 +177,8 @@ class EventController extends Controller
     public function sendCertificate(Event $event, EventRegistration $registration)
     {
         $this->authorizeManager(); abort_unless($registration->event_id === $event->id, 404);
-        $certificate = $registration->certificate; abort_unless($certificate && $certificate->status === 'issued', 422);
+        $certificate = $registration->certificate; abort_unless($certificate && in_array($certificate->status, ['issued', 'sent'], true), 422);
         $certificate->update(['status' => 'sent', 'sent_at' => now(), 'sent_by' => auth()->id()]);
-        return back()->with('success', 'Sertifikat tersedia untuk peserta.');
+        return back()->with('success', 'Sertifikat dikirim ulang dan tersedia kembali di akun anggota.');
     }
 }

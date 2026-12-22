@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\EventCertificate;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -93,7 +94,39 @@ class EventController extends Controller
     public function certificate(Event $event, EventCertificate $certificate)
     {
         abort_unless($certificate->registration->event_id === $event->id && $certificate->registration->user_id === auth()->id() && $certificate->status === 'sent', 404);
-        return view('events.certificate', compact('event', 'certificate'));
+        $templateSettings = $event->certificateTemplate?->settings ?? ($certificate->snapshot['certificate_template'] ?? []);
+        if (($templateSettings['render_mode'] ?? 'builtin') === 'pdf' && !empty($templateSettings['pdf_path'])) {
+            $snapshot = $certificate->snapshot;
+            $data = [
+                'template' => $templateSettings,
+                'name' => $snapshot['participant_name'] ?? auth()->user()->name,
+                'number' => $certificate->number,
+                'member_number' => $snapshot['member_number'] ?? '',
+                'exam_name' => $snapshot['event_title'] ?? $event->title,
+                'exam_date' => $snapshot['event_date'] ?? $event->starts_at->toDateString(),
+                'location' => $snapshot['event_location'] ?? $event->location,
+                'verification_url' => route('events.certificates.verify', $certificate->verification_token),
+            ];
+            $pdfConfig = [
+                'pdfUrl' => url('storage/'.$templateSettings['pdf_path']),
+                'layout' => $templateSettings['pdf_layout'] ?? [],
+                'values' => \App\Services\CertificatePdfLayout::values($data),
+                'draft' => false,
+                'filename' => preg_replace('/[^a-zA-Z0-9_-]/', '-', $certificate->number).'.pdf',
+            ];
+
+            return view('events.certificate-pdf', compact('event', 'certificate', 'pdfConfig'));
+        }
+
+        return view('events.certificate', compact('event', 'certificate', 'templateSettings'));
+    }
+
+    public function certificateThumbnail(Event $event, EventCertificate $certificate)
+    {
+        abort_unless($certificate->registration->event_id === $event->id && $certificate->registration->user_id === auth()->id() && $certificate->status === 'sent', 404);
+        $templateSettings = $event->certificateTemplate?->settings ?? ($certificate->snapshot['certificate_template'] ?? []);
+
+        return view('events.certificate-thumbnail', compact('event', 'certificate', 'templateSettings'));
     }
 
     public function verifyCertificate(string $token)

@@ -1,13 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
-        <div><h1 class="page-title">Atur Isi Template PDF</h1><p class="page-subtitle">{{ $template->name }} · {{ strtoupper($template->exam_type) }} · atur teks dan QR dengan koordinat.</p></div>
+        <div><h1 class="page-title">Atur Isi {{ $editorTitle ?? 'Template PDF Ujian' }}</h1><p class="page-subtitle">{{ $template->name }} · atur teks dan QR dengan koordinat.</p></div>
     </x-slot>
     @vite('resources/js/certificate-pdf.js')
     <script type="application/json" id="certificate-editor-config">@json($editorConfig)</script>
 
     <div id="certificate-editor" class="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-wrap items-center gap-2"><a href="{{ route('admin.certificate-templates.index') }}" class="btn btn-secondary">Kembali ke template</a><span id="editor-status" role="status" class="text-sm text-slate-500">Membuka file PDF...</span></div>
+            <div class="flex flex-wrap items-center gap-2"><a href="{{ $backUrl ?? route('admin.certificate-templates.index') }}" class="btn btn-secondary">{{ $backLabel ?? 'Kembali ke template ujian' }}</a><span id="editor-status" role="status" class="text-sm text-slate-500">Membuka file PDF...</span></div>
             <div class="flex flex-wrap gap-2"><button type="button" id="preview-layout" class="btn btn-secondary" disabled>Pratinjau</button><button type="button" id="save-layout" class="btn btn-primary" disabled>Simpan pengaturan</button></div>
         </div>
 
