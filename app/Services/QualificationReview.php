@@ -18,4 +18,12 @@ class QualificationReview
         if (!$actor->hasRole(['pengprov', 'admin_pengprov'])) $query->where('city_id', $actor->city_id ?: 0);
         return $query;
     }
+
+    public function pendingCount(User $actor): int
+    {
+        if (!$actor->hasRole(self::REVIEWERS)) return 0;
+        $schema = $actor->getConnection()->getSchemaBuilder();
+        if (!$schema->hasTable('official_qualifications') || !$schema->hasColumn('official_qualifications', 'status')) return 0;
+        return $this->applications($actor)->where('status', 'pending')->count();
+    }
 }
