@@ -43,6 +43,10 @@
                     @foreach ([['exams', 'exam', 'Ujian saya'], ['payments', 'wallet', 'Pembayaran'], ['certificates', 'certificate', 'Sertifikat'], ['card', 'membership', 'Kartu anggota']] as [$target, $icon, $label])
                         <a href="{{ route('member.'.$target) }}"><span class="kd-action-icon"><x-sidebar-icon :name="$icon" /></span><span>{{ $label }}</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
                     @endforeach
+                    @if ($user->hasRole('admin_dojo'))
+                        <a href="{{ route('admin.members.index') }}"><span class="kd-action-icon"><x-sidebar-icon name="people" /></span><span>Anggota dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
+                        <a href="{{ route('admin.members.create') }}"><span class="kd-action-icon"><x-sidebar-icon name="building" /></span><span>Tambah anggota dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
+                    @endif
                 </div>
             </section>
 
