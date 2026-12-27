@@ -85,8 +85,8 @@ class ExamCertificates
         if (!$write && $actor->hasRole('verifikator_ujian_pb') && $exam->reviewers()->where('users.id', $actor->id)->exists()) return;
         if ($actor->hasRole(['pb', 'super_admin'])) return;
         if ($actor->hasRole('panitia_ujian') && $exam->examiners()->where('users.id', $actor->id)->exists()) return;
-        if (!$write && $actor->hasRole('admin_dojo') && $actor->dojo_id
-            && $exam->participants()->where('dojo_id', $actor->dojo_id)->exists()) return;
+        if (!$write && $actor->hasRole('admin_dojo') && $actor->managedDojoIds() !== []
+            && $exam->participants()->whereIn('dojo_id', $actor->managedDojoIds())->exists()) return;
         if ($actor->hasRole(['pengprov', 'admin_pengprov']) && $actor->province_id && (int) $exam->province_id === (int) $actor->province_id) return;
         if ($actor->hasRole(['pengcab', 'admin_pengcab']) && $actor->province_id && $actor->city_id
             && (int) $exam->province_id === (int) $actor->province_id
@@ -106,7 +106,7 @@ class ExamCertificates
                 $q->orWhere(fn ($r) => $r->where('province_id', $actor->province_id)->whereHas('participants.user', fn ($u) => $u->where('province_id', $actor->province_id)->where('city_id', $actor->city_id)));
                 if ((new Exam)->getConnection()->getSchemaBuilder()->hasColumn('exams', 'city_id')) $q->orWhere(fn ($r) => $r->where('province_id', $actor->province_id)->where('city_id', $actor->city_id));
             }
-            if ($actor->hasRole('admin_dojo') && $actor->dojo_id) $q->orWhereHas('participants', fn ($p) => $p->where('dojo_id', $actor->dojo_id));
+            if ($actor->hasRole('admin_dojo') && $actor->managedDojoIds() !== []) $q->orWhereHas('participants', fn ($p) => $p->whereIn('dojo_id', $actor->managedDojoIds()));
             if ($actor->hasRole(['panitia_ujian', 'penguji'])) $q->orWhereHas('examiners', fn ($u) => $u->where('users.id', $actor->id));
             if ($actor->hasRole('verifikator_ujian_pb')) $q->orWhereHas('reviewers', fn ($u) => $u->where('users.id', $actor->id));
         });
@@ -120,7 +120,7 @@ class ExamCertificates
         if (!$actor->hasRole('super_admin') && !RoleAccess::nationalExamReader($actor) && !RoleAccess::managesUsers($actor) && !$assigned) {
             if ($actor->hasRole(['pengcab', 'admin_pengcab'])) $query->whereHas('user', fn ($q) => $q->where('province_id', $actor->province_id ?? 0)->where('city_id', $actor->city_id ?? 0));
             elseif ($actor->hasRole(['pengprov', 'admin_pengprov'])) $query->whereHas('user', fn ($q) => $q->where('province_id', $actor->province_id ?? 0));
-            elseif ($actor->hasRole('admin_dojo')) $query->where('dojo_id', $actor->dojo_id ?? 0);
+            elseif ($actor->hasRole('admin_dojo')) $query->whereIn('dojo_id', $actor->managedDojoIds() ?: [-1]);
         }
         return $query;
     }

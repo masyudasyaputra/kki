@@ -103,13 +103,82 @@ class User extends Authenticatable
         return in_array($roles, $userRoles, true);
     }
 
+    private ?array $cachedCoachedDojoIds = null;
+
     /**
-     * Ambil semua role user (gabungan role utama + roles tambahan),
+     * Ambil semua role user (gabungan role utama + roles tambahan + akses pelatih dojo),
      * tanpa duplikasi dan tanpa nilai kosong.
      */
     public function allRoles(): array
     {
-        return \App\Services\RoleAccess::effectiveRoles($this->assignedRoles());
+        $roles = \App\Services\RoleAccess::effectiveRoles($this->assignedRoles());
+        if ($this->isDojoCoach() && !in_array('admin_dojo', $roles, true)) {
+            $roles[] = 'admin_dojo';
+        }
+
+        return $roles;
+    }
+
+    public function coachedDojos()
+    {
+        return $this->hasMany(Dojo::class, 'sensei_user_id');
+    }
+
+    public function coachedDojoIds(): array
+    {
+        if ($this->cachedCoachedDojoIds !== null) {
+            return $this->cachedCoachedDojoIds;
+        }
+        if (!$this->exists || !$this->getKey()) {
+            return $this->cachedCoachedDojoIds = [];
+        }
+        try {
+            $schema = $this->getConnection()->getSchemaBuilder();
+            if (!$schema->hasTable('dojos') || !$schema->hasColumn('dojos', 'sensei_user_id')) {
+                return $this->cachedCoachedDojoIds = [];
+            }
+            return $this->cachedCoachedDojoIds = Dojo::query()
+                ->where('sensei_user_id', $this->getKey())
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        } catch (\Throwable) {
+            return $this->cachedCoachedDojoIds = [];
+        }
+    }
+
+    public function isDojoCoach(): bool
+    {
+        return count($this->coachedDojoIds()) > 0;
+    }
+
+    public function managedDojoIds(): array
+    {
+        $ids = $this->coachedDojoIds();
+        if (in_array('admin_dojo', $this->assignedRoles(), true) && $this->dojo_id) {
+            $ids[] = (int) $this->dojo_id;
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    public function managedDojos()
+    {
+        $ids = $this->managedDojoIds();
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Dojo::query()
+            ->with(['city.province', 'province'])
+            ->whereIn('id', $ids)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function clearCoachedDojosCache(): void
+    {
+        $this->cachedCoachedDojoIds = null;
     }
 
     public function assignedRoles(): array

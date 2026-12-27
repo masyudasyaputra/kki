@@ -48,6 +48,22 @@
 
             <section class="kd-verification"><div class="kd-verification-icon"><x-sidebar-icon name="audit" /></div><div><p class="kd-kicker">KEANGGOTAAN ANDA</p><h2>{{ $verification }}</h2><p>{{ $user->verification_status === 'approved' ? 'Data Anda sudah disetujui. Teruskan perjalanan dan pantau aktivitas karateka Anda.' : 'Pastikan identitas, dojo, wilayah, dan tingkatan sabuk sudah sesuai untuk pemeriksaan pengurus.' }}</p>@if($user->verification_status === 'revision' && $latestVerification?->notes)<p class="kd-review-note">{{ $latestVerification->notes }}</p>@endif<a href="{{ route('profile.edit') }}">{{ $user->verification_status === 'approved' ? 'Lihat profil' : 'Periksa & lengkapi profil' }} <span aria-hidden="true"><x-solid-arrow /></span></a></div></section>
 
+            @php $managedDojos = $user->hasRole('admin_dojo') ? $user->managedDojos() : collect(); @endphp
+            @if ($managedDojos->isNotEmpty())
+                <section class="kd-verification">
+                    <div class="kd-verification-icon"><x-sidebar-icon name="building" /></div>
+                    <div>
+                        <p class="kd-kicker">PELATIH / PENGELOLA DOJO</p>
+                        <h2>{{ $managedDojos->pluck('name')->join(', ') }}</h2>
+                        <p>Anda ditugaskan sebagai pelatih/pengelola dojo. Anda dapat melihat daftar anggota serta menambahkan anggota baru untuk dojo binaan Anda.</p>
+                        <div class="mt-2 flex flex-wrap gap-4">
+                            <a href="{{ route('admin.members.create') }}">Tambah anggota dojo <span aria-hidden="true"><x-solid-arrow /></span></a>
+                            <a href="{{ route('admin.members.index') }}">Kelola anggota dojo <span aria-hidden="true"><x-solid-arrow /></span></a>
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             <section class="kd-dojo"><div class="kd-section-heading"><h2>Dojo Anda</h2><a href="{{ route('public.dojos') }}">Direktori dojo <x-solid-arrow direction="up-right" /></a></div><div class="kd-dojo-content"><span class="kd-dojo-icon"><x-sidebar-icon name="building" /></span><div><h3>{{ $user->dojo?->name ?? 'Dojo belum dipilih' }}</h3><p>{{ $user->city?->name ?? 'Kabupaten / kota belum diisi' }} · {{ $user->province?->name ?? 'Provinsi belum diisi' }}</p></div></div></section>
         </div>
 

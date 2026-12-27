@@ -186,7 +186,8 @@ class FinanceController extends Controller
             return;
         }
 
-        $query->where('payer.dojo_id', (int) ($actor->dojo_id ?? 0));
+        $dojoIds = $actor->managedDojoIds();
+        $query->where(fn ($q) => $q->whereIn('payer.dojo_id', $dojoIds ?: [-1])->orWhere('payments.user_id', $actor->id));
     }
 
     private function applyExamScope(Builder $query, User $actor): void
@@ -205,7 +206,8 @@ class FinanceController extends Controller
             return;
         }
 
-        $query->where('ep.dojo_id', (int) ($actor->dojo_id ?? 0));
+        $dojoIds = $actor->managedDojoIds();
+        $query->whereIn('ep.dojo_id', $dojoIds ?: [-1]);
     }
 
     private function applyTableFilters(Builder $query, array $filters): Builder

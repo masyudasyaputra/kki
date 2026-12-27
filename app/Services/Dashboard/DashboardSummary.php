@@ -20,7 +20,11 @@ class DashboardSummary
         if (in_array($role, ['pb', 'super_admin'], true)) {
             return $query;
         }
-        $column = ['pengprov' => 'province_id', 'pengcab' => 'city_id', 'admin_dojo' => 'dojo_id'][$role] ?? null;
+        if ($role === 'admin_dojo') {
+            $dojoIds = $actor->managedDojoIds();
+            return $dojoIds !== [] ? $query->whereIn('dojo_id', $dojoIds) : $query->whereRaw('1 = 0');
+        }
+        $column = ['pengprov' => 'province_id', 'pengcab' => 'city_id'][$role] ?? null;
         if (! $column) {
             return $query->whereKey($actor->id);
         }
@@ -52,10 +56,12 @@ class DashboardSummary
             $dojos->where('city_id', $actor->city_id);
             $officials->where('city_id', $actor->city_id);
             $exams->whereHas('participants.user', fn ($q) => $q->whereIn('id', (clone $members)->select('id')));
-        } elseif ($role === 'admin_dojo' && $actor->dojo_id) {
-            $dojos->whereKey($actor->dojo_id);
-            $officials->where('city_id', $actor->dojo?->city_id ?? -1);
-            $exams->whereHas('participants', fn ($q) => $q->where('dojo_id', $actor->dojo_id));
+        } elseif ($role === 'admin_dojo' && $actor->managedDojoIds() !== []) {
+            $dojoIds = $actor->managedDojoIds();
+            $dojos->whereIn('id', $dojoIds);
+            $cityIds = Dojo::whereIn('id', $dojoIds)->pluck('city_id')->filter()->unique()->values()->all();
+            $officials->whereIn('city_id', $cityIds ?: [-1]);
+            $exams->whereHas('participants', fn ($q) => $q->whereIn('dojo_id', $dojoIds));
         } elseif (!in_array($role, ['pb', 'super_admin'], true)) {
             $dojos->whereRaw('1 = 0');
             $officials->whereRaw('1 = 0');

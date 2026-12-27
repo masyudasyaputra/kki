@@ -60,10 +60,13 @@
         <button type="button" @click="sidebarOpen = false" class="rounded-lg p-2 text-slate-400 lg:hidden" aria-label="Tutup navigasi">&times;</button>
     </div>
     <nav aria-label="Navigasi utama" class="sidebar-groups min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <a href="{{ $homeHref }}" class="sidebar-link sidebar-standalone-link {{ $activeDashboard ? 'is-active' : '' }}" @if($activeDashboard) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>{{ $u->role === 'member' ? 'Beranda Karateka' : 'Dashboard' }}</span></a>
+        <a href="{{ $homeHref }}" class="sidebar-link sidebar-standalone-link {{ $activeDashboard ? 'is-active' : '' }}" @if($activeDashboard) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>{{ $isAdmin ? 'Dashboard' : 'Beranda Karateka' }}</span></a>
 
         @if ($hasRole('member'))
             <p class="sidebar-section-label">Ruang Karateka</p>
+            @if ($isAdmin)
+                <a href="{{ route('member.dashboard') }}" class="sidebar-link {{ request()->routeIs('member.dashboard') ? 'is-active' : '' }}" @if(request()->routeIs('member.dashboard')) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>Beranda Karateka</span></a>
+            @endif
             @foreach ([['member.card', 'membership', 'Kartu Anggota'], ['member.exams', 'exam', 'Ujian Saya'], ['events.index', 'exam', 'Events'], ['member.payments', 'wallet', 'Pembayaran'], ['member.certificates', 'certificate', 'Sertifikat Saya'], ['profile.edit', 'user', 'Profil Saya']] as [$memberRoute, $memberIcon, $memberLabel])
                 <a href="{{ route($memberRoute) }}" class="sidebar-link {{ request()->routeIs($memberRoute) ? 'is-active' : '' }}" @if(request()->routeIs($memberRoute)) aria-current="page" @endif><x-sidebar-icon :name="$memberIcon" /><span>{{ $memberLabel }}</span></a>
             @endforeach
@@ -89,7 +92,8 @@
             <details name="kki-sidebar-menu" class="sidebar-group" @if($activeMembers || request()->routeIs('admin.verifications.*')) open @endif>
                 <summary><x-sidebar-icon name="membership" /><span>Keanggotaan</span>@if($pendingMemberVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingMemberVerifications }} pengajuan keanggotaan menunggu verifikasi">{{ $pendingMemberVerifications }}</span>@endif<span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="sidebar-group-items">
-                    @if ($canViewMembers)<a href="{{ route('admin.members.index') }}" class="sidebar-link {{ $activeMembers ? 'is-active' : '' }}" @if($activeMembers) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota</span></a>@endif
+                    @if ($canViewMembers)<a href="{{ route('admin.members.index') }}" class="sidebar-link {{ request()->routeIs('admin.members.index', 'admin.members.show') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.index', 'admin.members.show')) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota</span></a>@endif
+                    @if ($canViewMembers)<a href="{{ route('admin.members.create') }}" class="sidebar-link {{ request()->routeIs('admin.members.create', 'admin.members.review') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.create', 'admin.members.review')) aria-current="page" @endif><x-sidebar-icon name="membership" /><span>Tambah Anggota</span></a>@endif
                     @if ($canVerifyMembers)<a href="{{ route('admin.verifications.index') }}" class="sidebar-link {{ request()->routeIs('admin.verifications.*') ? 'is-active' : '' }}" @if(request()->routeIs('admin.verifications.*')) aria-current="page" @endif><x-sidebar-icon name="people" /><span class="min-w-0 flex-1">Verifikasi Keanggotaan</span>@if($pendingMemberVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingMemberVerifications }} pengajuan menunggu verifikasi">{{ $pendingMemberVerifications }}</span>@endif</a>@endif
                 </div>
             </details>
