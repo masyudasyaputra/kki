@@ -6,7 +6,7 @@
         <x-google-auth-button mode="register" />
         <div class="auth-divider">atau daftar dengan email</div>
     @endif
-    <p class="registration-hint"><span aria-hidden="true">*</span> Isian wajib. Karateka wajib memilih tingkat sabuk dan mengunggah ijazah.</p>
+    <p class="registration-hint"><span aria-hidden="true">*</span> Seluruh isian wajib diisi, kecuali Dojo (opsional).</p>
     <form method="POST" enctype="multipart/form-data" action="{{ route('register', request()->boolean('_auth_modal') ? ['_auth_modal' => 1] : [], false) }}" data-auth-redirect="{{ route('dashboard', [], false) }}" class="auth-form registration-form" x-data="{
         registrationType: @js(old('registration_type', 'karateka')),
         province: @js((string) old('province_id', '')), city: @js((string) old('city_id', '')), dojo: @js((string) old('dojo_id', '')),
@@ -60,26 +60,25 @@
         @if ($errors->any())<div role="alert" class="auth-error-summary"><p class="font-semibold">Periksa kembali data Anda.</p><ul class="mt-1 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <fieldset class="auth-section registration-section"><legend><span class="registration-step">01</span> Identitas pendaftar</legend>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div><x-input-label for="birth_place" value="Tempat lahir" /><x-text-input id="birth_place" name="birth_place" type="text" :value="old('birth_place')" maxlength="150" placeholder="Kota tempat lahir" /><x-input-error :messages="$errors->get('birth_place')" class="mt-2" /></div>
-                <div><x-input-label for="birth_date" value="Tanggal lahir" /><x-text-input id="birth_date" name="birth_date" type="date" :value="old('birth_date')" :max="now()->toDateString()" autocomplete="bday" /><x-input-error :messages="$errors->get('birth_date')" class="mt-2" /></div>
+                <div><x-input-label for="birth_place" value="Tempat lahir *" /><x-text-input id="birth_place" name="birth_place" type="text" :value="old('birth_place')" required maxlength="150" placeholder="Kota tempat lahir" /><x-input-error :messages="$errors->get('birth_place')" class="mt-2" /></div>
+                <div><x-input-label for="birth_date" value="Tanggal lahir *" /><x-text-input id="birth_date" name="birth_date" type="date" :value="old('birth_date')" required :max="now()->toDateString()" autocomplete="bday" /><x-input-error :messages="$errors->get('birth_date')" class="mt-2" /></div>
                 <div><x-input-label for="name" value="Nama lengkap *" /><x-text-input id="name" name="name" type="text" :value="old('name', $googleIdentity['name'] ?? '')" required autocomplete="name" placeholder="Nama lengkap" /></div>
-                <div x-show="registrationType === 'karateka'"><x-input-label for="parent_name" value="Nama orang tua / wali (opsional)" /><x-text-input x-bind:disabled="registrationType !== 'karateka'" id="parent_name" name="parent_name" type="text" :value="old('parent_name')" placeholder="Kosongkan jika tidak ada" /></div>
-                <div><x-input-label for="whatsapp" value="Nomor WhatsApp (opsional)" /><x-text-input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" :value="old('whatsapp')" autocomplete="tel" placeholder="08xxxxxxxxxx" /></div>
+                <div x-show="registrationType === 'karateka'"><x-input-label for="parent_name" value="Nama orang tua / wali *" /><x-text-input x-bind:disabled="registrationType !== 'karateka'" x-bind:required="registrationType === 'karateka'" id="parent_name" name="parent_name" type="text" :value="old('parent_name')" placeholder="Nama orang tua / wali" /><x-input-error :messages="$errors->get('parent_name')" class="mt-2" /></div>
+                <div><x-input-label for="whatsapp" value="Nomor WhatsApp *" /><x-text-input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" :value="old('whatsapp')" required autocomplete="tel" placeholder="08xxxxxxxxxx" /><x-input-error :messages="$errors->get('whatsapp')" class="mt-2" /></div>
                 <div><x-input-label for="email" value="Alamat email *" /><x-text-input id="email" name="email" type="email" :value="old('email', $googleIdentity['email'] ?? '')" :readonly="(bool) $googleIdentity" required autocomplete="email" placeholder="nama@email.com" /></div>
             </div>
         </fieldset>
-        @php($expandTraining = collect(['province_id','city_id','district','dojo_id','belt_level_id','belt_diploma','first_coach','address'])->contains(fn($key) => filled(old($key)) || $errors->has($key)))
-        <details class="registration-optional" @if($expandTraining || old('registration_type', 'karateka') === 'karateka') open @endif>
-            <summary><span><span class="registration-step">02</span><span><strong x-text="registrationType === 'official' ? 'Wilayah tugas & alamat' : 'Wilayah & latihan'">Wilayah & latihan</strong><small x-text="registrationType === 'official' ? 'Provinsi, kabupaten / kota, dan alamat' : 'Provinsi, dojo, sabuk, dan alamat'">Provinsi, dojo, sabuk, dan alamat</small></span></span><span class="registration-optional-label"><span x-text="registrationType === 'karateka' ? 'Sabuk & ijazah wajib' : 'Opsional'">Sabuk &amp; ijazah wajib</span> <span class="registration-chevron" aria-hidden="true">⌄</span></span></summary>
+        <details class="registration-optional" open>
+            <summary><span><span class="registration-step">02</span><span><strong x-text="registrationType === 'official' ? 'Wilayah tugas & alamat' : 'Wilayah & latihan'">Wilayah & latihan</strong><small x-text="registrationType === 'official' ? 'Provinsi, kabupaten / kota, kecamatan, dan alamat' : 'Provinsi, kota, kecamatan, sabuk, pelatih awal, dan alamat'">Provinsi, kota, kecamatan, sabuk, pelatih awal, dan alamat</small></span></span><span class="registration-optional-label"><span x-text="registrationType === 'karateka' ? 'Wajib (kecuali Dojo)' : 'Wajib diisi'">Wajib (kecuali Dojo)</span> <span class="registration-chevron" aria-hidden="true">⌄</span></span></summary>
             <fieldset class="registration-training"><legend class="sr-only">Wilayah & dojo</legend>
-            <p class="registration-section-help">Tingkat sabuk dan ijazah wajib untuk karateka. Data wilayah dan latihan lainnya dapat dilengkapi setelah mendaftar.</p>
+            <p class="registration-section-help">Seluruh isian wilayah dan latihan wajib diisi, kecuali Dojo yang bersifat opsional.</p>
             <div class="registration-training-grid">
-                <div><x-input-label for="province_id" value="Provinsi" /><select id="province_id" name="province_id" x-model="province" @change="loadCities()"><option value="">Pilih provinsi</option>@foreach($provinces as $province)<option value="{{ $province->id }}" @selected((string) old('province_id') === (string) $province->id)>{{ $province->name }}</option>@endforeach</select></div>
-                <div><x-input-label for="city_id" value="Kabupaten / kota" /><select id="city_id" name="city_id" x-model="city" @change="loadDojos()" :disabled="!province || loadingCities"><option value="" x-text="loadingCities ? 'Memuat kota…' : (!province ? 'Pilih provinsi dahulu' : 'Pilih kabupaten / kota')">Pilih provinsi dahulu</option><template x-for="item in cities" :key="item.id"><option :value="String(item.id)" :selected="String(item.id) === city" x-text="item.name"></option></template></select></div>
+                <div><x-input-label for="province_id" value="Provinsi *" /><select id="province_id" name="province_id" x-model="province" @change="loadCities()" required><option value="">Pilih provinsi</option>@foreach($provinces as $province)<option value="{{ $province->id }}" @selected((string) old('province_id') === (string) $province->id)>{{ $province->name }}</option>@endforeach</select><x-input-error :messages="$errors->get('province_id')" class="mt-1" /></div>
+                <div><x-input-label for="city_id" value="Kabupaten / kota *" /><select id="city_id" name="city_id" x-model="city" @change="loadDojos()" :disabled="!province || loadingCities" required><option value="" x-text="loadingCities ? 'Memuat kota…' : (!province ? 'Pilih provinsi dahulu' : 'Pilih kabupaten / kota')">Pilih provinsi dahulu</option><template x-for="item in cities" :key="item.id"><option :value="String(item.id)" :selected="String(item.id) === city" x-text="item.name"></option></template></select><x-input-error :messages="$errors->get('city_id')" class="mt-1" /></div>
                 <div class="relative" @click.outside="districtOpen = false">
-                    <x-input-label for="district" value="Kecamatan (opsional)" />
+                    <x-input-label for="district" value="Kecamatan *" />
                     <div class="relative auth-combobox">
-                        <input id="district" name="district" type="text" x-model="district" maxlength="150" autocomplete="off" placeholder="Ketik atau pilih kecamatan" :placeholder="!city ? 'Pilih kota dahulu' : 'Ketik atau pilih kecamatan'" :disabled="!city || loadingDojos"
+                        <input id="district" name="district" type="text" x-model="district" required maxlength="150" autocomplete="off" placeholder="Ketik atau pilih kecamatan" :placeholder="!city ? 'Pilih kota dahulu' : 'Ketik atau pilih kecamatan'" :disabled="!city || loadingDojos"
                             @focus="districtOpen = true" @input="districtOpen = true; districtActiveIndex = -1"
                             @keydown.escape.prevent="districtOpen = false"
                             @keydown.arrow-down.prevent="districtOpen = true; districtActiveIndex = Math.min(districtActiveIndex + 1, districtOptions().length - 1)"
@@ -104,7 +103,7 @@
                     <x-input-error :messages="$errors->get('district')" class="mt-1" />
                 </div>
 
-                <div x-show="registrationType === 'karateka'"><x-input-label for="dojo_id" value="Dojo" /><select id="dojo_id" name="dojo_id" x-model="dojo" :disabled="registrationType !== 'karateka' || !city || loadingDojos"><option value="" x-text="loadingDojos ? 'Memuat dojo…' : (!city ? 'Pilih kota dahulu' : 'Pilih dojo / isi nanti')">Pilih kota dahulu</option><template x-for="item in dojos" :key="item.id"><option :value="String(item.id)" x-text="item.name"></option></template></select></div>
+                <div x-show="registrationType === 'karateka'"><x-input-label for="dojo_id" value="Dojo (opsional)" /><select id="dojo_id" name="dojo_id" x-model="dojo" :disabled="registrationType !== 'karateka' || !city || loadingDojos"><option value="" x-text="loadingDojos ? 'Memuat dojo…' : (!city ? 'Pilih kota dahulu' : 'Pilih dojo / isi nanti (opsional)')">Pilih kota dahulu</option><template x-for="item in dojos" :key="item.id"><option :value="String(item.id)" x-text="item.name"></option></template></select></div>
                 <div x-show="registrationType === 'karateka'" class="space-y-3"><x-input-label for="belt_level_id" value="Tingkat sabuk *" /><select x-bind:disabled="registrationType !== 'karateka'" id="belt_level_id" name="belt_level_id" x-bind:required="registrationType === 'karateka'"><option value="">Pilih tingkat sabuk</option>@foreach($beltLevels as $belt)<option value="{{ $belt->id }}" @selected((string) old('belt_level_id') === (string) $belt->id)>{{ $belt->name }} {{ $belt->kyu_dan }}</option>@endforeach</select>
                 <div x-show="registrationType === 'karateka'">
                     <x-input-label for="belt_diploma" value="Ijazah bukti tingkat sabuk *" />
@@ -114,8 +113,8 @@
                 </div>
                 </div>
                 <div class="space-y-3">
-                <div x-show="registrationType === 'karateka'"><x-input-label for="first_coach" value="Pelatih awal" /><x-text-input x-bind:disabled="registrationType !== 'karateka'" id="first_coach" name="first_coach" type="text" :value="old('first_coach')" maxlength="255" placeholder="Nama pelatih / isi nanti" /><x-input-error :messages="$errors->get('first_coach')" class="mt-1" /></div>
-                <div class="registration-address"><x-input-label for="address" value="Alamat" /><textarea id="address" name="address" rows="2" maxlength="2000" autocomplete="street-address" placeholder="Jalan, nomor rumah, RT/RW, dan kelurahan">{{ old('address') }}</textarea><x-input-error :messages="$errors->get('address')" class="mt-1" /></div>
+                <div x-show="registrationType === 'karateka'"><x-input-label for="first_coach" value="Pelatih awal *" /><x-text-input x-bind:disabled="registrationType !== 'karateka'" x-bind:required="registrationType === 'karateka'" id="first_coach" name="first_coach" type="text" :value="old('first_coach')" maxlength="255" placeholder="Nama pelatih awal" /><x-input-error :messages="$errors->get('first_coach')" class="mt-1" /></div>
+                <div class="registration-address"><x-input-label for="address" value="Alamat *" /><textarea id="address" name="address" rows="2" required maxlength="2000" autocomplete="street-address" placeholder="Jalan, nomor rumah, RT/RW, dan kelurahan">{{ old('address') }}</textarea><x-input-error :messages="$errors->get('address')" class="mt-1" /></div>
                 </div>
             </div><p x-show="regionError" x-cloak x-text="regionError" role="alert" class="mt-2 text-xs text-red-600"></p>
             </fieldset>
@@ -124,8 +123,8 @@
         <fieldset class="auth-section registration-section"><legend><span class="registration-step">03</span> Keamanan akun</legend>
             @if ($googleIdentity)<p class="mb-3 text-xs text-slate-500">Kata sandi opsional karena Anda menggunakan Google. Isi jika juga ingin masuk dengan email dan sandi.</p>@else<p class="mb-3 text-xs text-slate-500">Kata sandi dan konfirmasi wajib diisi, minimal 8 karakter.</p>@endif
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div><x-input-label for="password" value="Kata sandi" /><x-text-input id="password" name="password" type="password" x-bind:type="visible ? 'text' : 'password'" :required="!$googleIdentity" autocomplete="new-password" placeholder="Buat kata sandi" /></div>
-                <div><x-input-label for="password_confirmation" value="Konfirmasi kata sandi" /><x-text-input id="password_confirmation" name="password_confirmation" type="password" x-bind:type="visible ? 'text' : 'password'" :required="!$googleIdentity" autocomplete="new-password" placeholder="Ulangi kata sandi" /></div>
+                <div><x-input-label for="password" :value="$googleIdentity ? 'Kata sandi (opsional)' : 'Kata sandi *'" /><x-text-input id="password" name="password" type="password" x-bind:type="visible ? 'text' : 'password'" :required="!$googleIdentity" autocomplete="new-password" placeholder="Buat kata sandi" /></div>
+                <div><x-input-label for="password_confirmation" :value="$googleIdentity ? 'Konfirmasi kata sandi (opsional)' : 'Konfirmasi kata sandi *'" /><x-text-input id="password_confirmation" name="password_confirmation" type="password" x-bind:type="visible ? 'text' : 'password'" :required="!$googleIdentity" autocomplete="new-password" placeholder="Ulangi kata sandi" /></div>
             </div><label class="mt-3 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" x-model="visible" class="rounded border-slate-300 text-red-600 focus:ring-red-500">Tampilkan kata sandi</label>
         </fieldset>
         <input type="hidden" name="directory_consent" value="0">

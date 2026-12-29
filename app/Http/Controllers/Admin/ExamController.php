@@ -147,8 +147,9 @@ class ExamController extends Controller
             elseif ($user->hasRole(['pengprov', 'admin_pengprov'])) $memberQuery->where('province_id', $user->province_id ?? 0);
         }
         if ($user->hasRole('panitia_ujian') && !$user->hasRole('pb') && $exam->province_id) $memberQuery->where('province_id', $exam->province_id);
-        if ($user->role === 'admin_dojo') {
-            $memberQuery->where('dojo_id', $user->dojo_id);
+        $isDojoOnly = $user->hasRole('admin_dojo') && !$user->hasRole(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'panitia_ujian']);
+        if ($isDojoOnly) {
+            $memberQuery->whereIn('dojo_id', $user->managedDojoIds() ?: [-1]);
         } elseif ($user->role === 'pengprov') {
             $memberQuery->where('province_id', $user->province_id);
         }
@@ -190,7 +191,8 @@ class ExamController extends Controller
                 $user = User::findOrFail($userId);
                 abort_if($auth->hasRole('panitia_ujian') && !$auth->hasRole('pb') && $exam->province_id && (int) $user->province_id !== (int) $exam->province_id, 403);
 
-                if ($auth->role === 'admin_dojo' && $user->dojo_id !== $auth->dojo_id) {
+                $isDojoOnly = $auth->hasRole('admin_dojo') && !$auth->hasRole(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'panitia_ujian']);
+                if ($isDojoOnly && !in_array((int) $user->dojo_id, $auth->managedDojoIds(), true)) {
                     continue;
                 }
 
@@ -255,9 +257,10 @@ class ExamController extends Controller
             $query = ExamParticipant::where('exam_id', $examId)
                 ->whereIn('id', $request->participant_ids);
 
-            // Security check: Admin dojo hanya bisa update pembayaran anggota dojonya sendiri
-            if ($auth->role === 'admin_dojo') {
-                $query->where('dojo_id', $auth->dojo_id);
+            // Security check: Admin dojo / pelatih dojo hanya bisa update pembayaran anggota dojonya sendiri
+            $isDojoOnly = $auth->hasRole('admin_dojo') && !$auth->hasRole(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'panitia_ujian']);
+            if ($isDojoOnly) {
+                $query->whereIn('dojo_id', $auth->managedDojoIds() ?: [-1]);
             }
 
             $count = $query->update([
@@ -302,7 +305,8 @@ class ExamController extends Controller
         app(\App\Services\ExamReviewWorkflow::class)->assertEditable($participant->exam);
         $auth = Auth::user();
 
-        if ($auth->role === 'admin_dojo' && $participant->dojo_id !== $auth->dojo_id) {
+        $isDojoOnly = $auth->hasRole('admin_dojo') && !$auth->hasRole(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'panitia_ujian']);
+        if ($isDojoOnly && !in_array((int) $participant->dojo_id, $auth->managedDojoIds(), true)) {
             abort(403, 'Akses ditolak.');
         }
 
@@ -329,8 +333,9 @@ class ExamController extends Controller
         try {
             $query = ExamParticipant::whereIn('id', $request->participant_ids);
 
-            if ($auth->role === 'admin_dojo') {
-                $query->where('dojo_id', $auth->dojo_id);
+            $isDojoOnly = $auth->hasRole('admin_dojo') && !$auth->hasRole(['super_admin', 'pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab', 'panitia_ujian']);
+            if ($isDojoOnly) {
+                $query->whereIn('dojo_id', $auth->managedDojoIds() ?: [-1]);
             }
 
             $deletedCount = $query->delete();

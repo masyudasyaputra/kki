@@ -52,7 +52,8 @@ class DashboardController extends Controller
         } elseif (in_array('admin_dojo', $allRoles, true)) {
             $role = 'admin_dojo';
             $title = 'Dashboard Dojo';
-            $memberQuery->where('dojo_id', $user->dojo_id ?? -1);
+            $dojoIds = $user->managedDojoIds();
+            $memberQuery->whereIn('dojo_id', $dojoIds ?: [-1]);
         } else {
             $role = 'member';
             $title = 'Dashboard Member';

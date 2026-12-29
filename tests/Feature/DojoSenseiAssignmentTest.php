@@ -82,4 +82,19 @@ class DojoSenseiAssignmentTest extends TestCase
             ->assertSee('Nama Profil')->assertSee('pp-coach-initial')
             ->assertDontSee('<img', false)->assertDontSee('Nama Manual');
     }
+
+    public function test_assigned_coach_automatically_receives_dojo_manager_role_and_managed_dojo_scope(): void
+    {
+        $coach = User::create(['name' => 'Sensei Sarifah']);
+        $this->assertFalse($coach->hasRole('admin_dojo'));
+        $this->assertSame([], $coach->managedDojoIds());
+
+        $dojo1 = Dojo::create(['name' => 'Dojo Garuda', 'sensei_user_id' => $coach->id, 'province_id' => 1, 'city_id' => 10]);
+        $dojo2 = Dojo::create(['name' => 'Dojo Rajawali', 'sensei_user_id' => $coach->id, 'province_id' => 1, 'city_id' => 10]);
+        $coach->clearCoachedDojosCache();
+
+        $this->assertTrue($coach->isDojoCoach());
+        $this->assertTrue($coach->hasRole('admin_dojo'));
+        $this->assertEqualsCanonicalizing([$dojo1->id, $dojo2->id], $coach->managedDojoIds());
+    }
 }

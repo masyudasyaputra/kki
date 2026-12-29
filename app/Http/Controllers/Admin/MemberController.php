@@ -179,6 +179,35 @@ class MemberController extends Controller
 
         $beltLevels = BeltLevel::active()->orderBy('order')->get();
 
+        if ($role === 'admin_dojo') {
+            $managedDojos = $user->managedDojos();
+            $managedDojoIds = $managedDojos->pluck('id')->all();
+            $cityIds = $managedDojos->pluck('city_id')->filter()->unique()->values()->all();
+            if ($cityIds === [] && $user->city_id) {
+                $cityIds = [(int) $user->city_id];
+            }
+            $provinceIds = $managedDojos
+                ->map(fn ($d) => $d->province_id ?? $d->city?->province_id)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+            if ($provinceIds === [] && $user->province_id) {
+                $provinceIds = [(int) $user->province_id];
+            }
+
+            $provinces = Province::whereIn('id', $provinceIds ?: [-1])->orderBy('name')->get();
+            $cities = City::whereIn('id', $cityIds ?: [-1])->orderBy('name')->get();
+            $dojos = \App\Models\Dojo::whereIn('id', $managedDojoIds ?: [-1])
+                ->orderBy('name')
+                ->get(['id', 'name', 'city_id', 'province_id']);
+            $districts = \App\Models\District::whereIn('city_id', $cities->pluck('id'))
+                ->orderBy('name')
+                ->get(['id', 'name', 'city_id']);
+
+            return view('admin.members.create', compact('provinces', 'beltLevels', 'cities', 'dojos', 'districts', 'role'));
+        }
+
         $provinces = Province::query()
             ->when($role !== 'pb', function ($q) use ($user) {
                 return $q->where('id', $this->resolveProvinceId($user, $this->registrationRole($user)));
@@ -190,14 +219,13 @@ class MemberController extends Controller
             ->when($role !== 'pb', function ($q) use ($user, $role) {
                 return $q->where('province_id', $this->resolveProvinceId($user, $role));
             })
-            ->when(in_array($role, ['pengcab', 'admin_dojo']), function ($q) use ($user) {
+            ->when($role === 'pengcab', function ($q) use ($user) {
                 return $q->where('id', $user->city_id ?? $user->dojo?->city_id);
             })
             ->orderBy('name')
             ->get();
 
         $dojos = \App\Models\Dojo::whereIn('city_id', $cities->pluck('id'))
-            ->when($role === 'admin_dojo', fn ($q) => $q->whereKey($user->dojo_id))
             ->orderBy('name')->get(['id', 'name', 'city_id']);
         $districts = \App\Models\District::whereIn('city_id', $cities->pluck('id'))->orderBy('name')->get(['id', 'name', 'city_id']);
         return view('admin.members.create', compact('provinces', 'beltLevels', 'cities', 'dojos', 'districts', 'role'));
@@ -403,7 +431,7 @@ class MemberController extends Controller
                     'meta' => [
                         'kind' => 'collective_membership',
                         'province_id' => $provinceId,
-                        'dojo_id' => $admin->dojo_id,
+                        'dojo_id' => $admin->dojo_id ?? ($admin->managedDojoIds()[0] ?? null),
                         'admin_fee' => $adminFee,
                         'count' => count($paidForMembers),
                         'payer' => [
@@ -453,15 +481,25 @@ class MemberController extends Controller
         $admin = auth()->user();
         $role = $this->registrationRole($admin);
         $cityIds = City::where('province_id', $provinceId)->pluck('id')->all();
+        $managedDojos = $role === 'admin_dojo' ? $admin->managedDojos()->keyBy('id') : collect();
         foreach ($members as $index => $member) {
-            if (in_array($role, ['pengcab', 'admin_dojo']) && (int) $member['city_id'] !== (int) ($admin->city_id ?? $admin->dojo?->city_id)) {
+            if ($role === 'admin_dojo') {
+                $dojoId = (int) ($member['dojo_id'] ?? 0);
+                if ($dojoId <= 0 || !$managedDojos->has($dojoId)) {
+                    abort(403, 'Dojo di luar cakupan akun pelatih / pengelola dojo.');
+                }
+                $dojo = $managedDojos->get($dojoId);
+                if ($dojo->city_id && (int) $member['city_id'] !== (int) $dojo->city_id) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["members.$index.city_id" => 'Kabupaten / Kota harus sesuai dojo yang dikelola.']);
+                }
+                continue;
+            }
+            if ($role === 'pengcab' && (int) $member['city_id'] !== (int) ($admin->city_id ?? $admin->dojo?->city_id)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(["members.$index.city_id" => 'Kabupaten / Kota di luar cakupan akun.']);
             }
             if (!empty($member['dojo_id']) && !\App\Models\Dojo::whereKey($member['dojo_id'])->where('city_id', $member['city_id'])->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(["members.$index.dojo_id" => 'Dojo harus sesuai kabupaten / kota anggota.']);
             }
-            if ($role === 'admin_dojo'
-                && !empty($member['dojo_id']) && (int) $member['dojo_id'] !== (int) auth()->user()->dojo_id) abort(403);
             if (!in_array((int) $member['city_id'], $cityIds, true)) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
                     "members.$index.city_id" => 'Kabupaten / Kota harus sesuai dengan provinsi anggota.',
@@ -482,12 +520,22 @@ class MemberController extends Controller
     {
         $members = $request->input('members');
         if (!is_array($members)) return;
+        $managedDojos = $role === 'admin_dojo' ? $admin->managedDojos()->keyBy('id') : collect();
+        $singleDojo = $managedDojos->count() === 1 ? $managedDojos->first() : null;
         foreach ($members as &$member) {
             if (!is_array($member)) continue;
             if (isset($member['whatsapp']) && is_string($member['whatsapp'])) {
                 $member['whatsapp'] = preg_replace('/[+\s()-]/', '', $member['whatsapp']);
             }
-            if ($role === 'admin_dojo' && empty($member['dojo_id'])) $member['dojo_id'] = $admin->dojo_id;
+            if ($role === 'admin_dojo') {
+                if (empty($member['dojo_id']) && $singleDojo) {
+                    $member['dojo_id'] = $singleDojo->id;
+                }
+                $pickedDojo = !empty($member['dojo_id']) ? $managedDojos->get((int) $member['dojo_id']) : null;
+                if ($pickedDojo && empty($member['city_id']) && $pickedDojo->city_id) {
+                    $member['city_id'] = $pickedDojo->city_id;
+                }
+            }
         }
         unset($member);
         $request->merge(['members' => $members]);
@@ -505,9 +553,21 @@ class MemberController extends Controller
 
         if ($role === 'pb') {
             $provinceId = (int) ($overrideProvinceId ?: ($admin->province_id ?? 0));
+        } elseif ($role === 'admin_dojo') {
+            $managed = $admin->managedDojos();
+            $allowedProvinces = $managed->map(fn ($d) => (int) ($d->province_id ?? $d->city?->province_id ?? 0))->filter()->unique()->values()->all();
+            if ($overrideProvinceId > 0 && in_array($overrideProvinceId, $allowedProvinces, true)) {
+                return $overrideProvinceId;
+            }
+            if ($allowedProvinces !== []) {
+                return $allowedProvinces[0];
+            }
+            if ($provinceId <= 0) {
+                $provinceId = (int) ($admin->dojo?->province_id ?? $admin->dojo?->city?->province_id ?? 0);
+            }
         } else {
             if ($provinceId <= 0) {
-                $provinceId = (int) ($admin->dojo->province_id ?? 0);
+                $provinceId = (int) ($admin->dojo?->province_id ?? 0);
             }
         }
 

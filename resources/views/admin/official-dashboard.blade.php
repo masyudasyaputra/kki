@@ -1,17 +1,21 @@
 @php
     $user = auth()->user();
     $national = in_array($role, ['pb', 'super_admin'], true);
-    $roleLabel = ['pb' => 'Pengurus Pusat', 'super_admin' => 'Super Admin', 'pengprov' => 'Pengurus Provinsi', 'pengcab' => 'Pengurus Kabupaten / Kota', 'admin_dojo' => 'Pengelola Dojo'][$role] ?? 'Pengurus';
-    $scope = $national ? 'Seluruh Indonesia' : ($role === 'admin_dojo' ? $user->dojo?->name : ($role === 'pengcab' ? $user->city?->name : $user->province?->name));
+    $roleLabel = ['pb' => 'Pengurus Pusat', 'super_admin' => 'Super Admin', 'pengprov' => 'Pengurus Provinsi', 'pengcab' => 'Pengurus Kabupaten / Kota', 'admin_dojo' => ($user->isDojoCoach() ? 'Pelatih / Pengelola Dojo' : 'Pengelola Dojo')][$role] ?? 'Pengurus';
+    $managedDojoNames = $role === 'admin_dojo' ? $user->managedDojos()->pluck('name')->join(', ') : null;
+    $scope = $national ? 'Seluruh Indonesia' : ($role === 'admin_dojo' ? ($managedDojoNames ?: $user->dojo?->name) : ($role === 'pengcab' ? $user->city?->name : $user->province?->name));
     $canAppoint = $user->hasRole(['pb', 'super_admin', 'pengprov', 'admin_pengprov']);
     $canVerify = $user->hasRole(['super_admin', ...array_keys(\App\Services\MembershipReview::ROLES)]);
+    $canVerifyQualifications = $user->hasRole(\App\Services\QualificationReview::REVIEWERS);
     $pendingOfficials = app(\App\Services\OfficialReview::class)->pendingCount($user);
     $pendingMembers = $canVerify ? app(\App\Services\MembershipReview::class)->members($user)->where('verification_status', 'pending')->count() : 0;
+    $pendingQualifications = $canVerifyQualifications ? app(\App\Services\QualificationReview::class)->pendingCount($user) : 0;
     $assignment = $user->getConnection()->getSchemaBuilder()->hasColumn('officials', 'user_id') ? $user->official : null;
     $skAttention = $organization['dojo_expiring'] + $organization['dojo_expired'] + $organization['official_expiring'] + $organization['official_expired'];
     $memberRoute = $role === 'super_admin' ? 'admin.users.index' : 'admin.members.index';
     $actions = [[$memberRoute, 'people', 'Data anggota'], ['admin.exams.index', 'exam', 'Kelola ujian'], ['admin.finance.index', 'wallet', 'Keuangan']];
     if ($canAppoint) $actions[] = ['admin.official-verifications.index', 'organization', 'Verifikasi pengurus'];
+    elseif ($role === 'admin_dojo') $actions[] = ['admin.members.create', 'membership', 'Tambah anggota'];
     else $actions[] = ['admin.dojos.index', 'building', 'Data dojo'];
 @endphp
 <x-app-layout>
@@ -36,7 +40,7 @@
                     <section class="kd-dojo"><div class="kd-section-heading"><h2>Organisasi dalam cakupan Anda</h2><span>{{ $scope ?: 'Wilayah belum ditetapkan' }}</span></div><div class="od-metrics">
                         @foreach([['Anggota terdaftar', $organization['members'], $organization['active_members'].' anggota aktif'], ['Dojo terdaftar', $organization['dojos'], $organization['active_dojos'].' SK masih berlaku'], ['Pengurus terdaftar', $organization['officials'], $organization['active_officials'].' SK masih berlaku'], ['Cabang dengan dojo', $organization['cities'], 'Kabupaten / kota']] as [$label, $value, $note])<div><span>{{ $label }}</span><strong>{{ number_format($value, 0, ',', '.') }}</strong><small>{{ $note }}</small></div>@endforeach
                     </div></section>
-                    <section class="kd-verification"><div class="kd-verification-icon"><x-sidebar-icon name="audit" /></div><div><p class="kd-kicker">PERLU PERHATIAN</p><h2>{{ $skAttention ? $skAttention.' dokumen SK perlu ditinjau' : 'Masa berlaku SK terpantau' }}</h2><p>{{ $organization['official_expiring'] }} SK pengurus dan {{ $organization['dojo_expiring'] }} SK dojo berakhir dalam 30 hari. {{ $organization['official_expired'] }} SK pengurus dan {{ $organization['dojo_expired'] }} SK dojo sudah kedaluwarsa.</p><a href="{{ route('admin.dojos.index') }}">Periksa data dojo <x-solid-arrow /></a>@if($role !== 'admin_dojo')<a class="ml-4" href="{{ route('admin.officials.index') }}">Periksa pengurus <x-solid-arrow /></a>@endif</div></section>
+                    <section class="kd-verification"><div class="kd-verification-icon"><x-sidebar-icon name="audit" /></div><div><p class="kd-kicker">PERLU PERHATIAN</p><h2>{{ $skAttention ? $skAttention.' dokumen SK perlu ditinjau' : 'Masa berlaku SK terpantau' }}</h2><p>{{ $organization['official_expiring'] }} SK pengurus dan {{ $organization['dojo_expiring'] }} SK dojo berakhir dalam 30 hari. {{ $organization['official_expired'] }} SK pengurus dan {{ $organization['dojo_expired'] }} SK dojo sudah kedaluwarsa.</p>@if($role !== 'admin_dojo')<a href="{{ route('admin.dojos.index') }}">Periksa data dojo <x-solid-arrow /></a><a class="ml-4" href="{{ route('admin.officials.index') }}">Periksa pengurus <x-solid-arrow /></a>@else<a href="{{ route('admin.members.create') }}">Tambah anggota dojo <x-solid-arrow /></a>@endif</div></section>
                 </div>
                 <aside class="kd-side" aria-label="Ringkasan pengurus">
                     <div class="kd-section-heading"><h2>Aktivitas wilayah</h2><span>{{ $month->locale('id')->translatedFormat('F Y') }}</span></div>
@@ -44,9 +48,10 @@
                     <div class="kd-stats">
                         @foreach([['Sesi ujian', $examSummary['sessions'], 'exam', 'sesi bulan ini'], ['Peserta ujian', $examSummary['participants'], 'people', $examSummary['paid_participants'].' peserta lunas']] as [$label, $value, $icon, $note])<a href="{{ route('admin.exams.index') }}" class="kd-stat"><div><x-sidebar-icon :name="$icon" /><x-solid-arrow direction="up-right" /></div><span>{{ $label }}</span><strong>{{ $value }}</strong><small>{{ $note }}</small></a>@endforeach
                     </div>
-                    @if($canAppoint || $canVerify)<section class="kd-dojo"><div class="kd-section-heading"><h2>Antrean verifikasi</h2><span>Menunggu pemeriksaan</span></div>
+                    @if($canAppoint || $canVerify || $canVerifyQualifications)<section class="kd-dojo"><div class="kd-section-heading"><h2>Antrean verifikasi</h2><span>Menunggu pemeriksaan</span></div>
                         @if($canAppoint)<a class="od-task" href="{{ route('admin.official-verifications.index') }}"><span>Pengajuan pengurus</span><strong>{{ $pendingOfficials }}</strong><x-solid-arrow /></a>@endif
                         @if($canVerify)<a class="od-task" href="{{ route('admin.verifications.index') }}"><span>Keanggotaan karateka</span><strong>{{ $pendingMembers }}</strong><x-solid-arrow /></a>@endif
+                        @if($canVerifyQualifications)<a class="od-task" href="{{ route('admin.qualifications.index') }}"><span>Verifikasi wasit/juri</span><strong>{{ $pendingQualifications }}</strong><x-solid-arrow /></a>@endif
                     </section>@endif
                     <section class="kd-dojo"><div class="kd-section-heading"><h2>Agenda UKT mendatang</h2><a href="{{ route('admin.exams.index') }}">Semua <x-solid-arrow direction="up-right" /></a></div>
                         @forelse($upcomingExams as $exam)<a class="od-exam" href="{{ route('admin.exams.show', $exam) }}"><span>{{ \Carbon\Carbon::parse($exam->execution_date)->locale('id')->translatedFormat('d M Y') }}</span><h3>{{ $exam->name }}</h3><p>{{ $exam->location ?: 'Lokasi belum ditentukan' }}</p></a>@empty<p class="text-sm text-slate-500">Belum ada agenda ujian yang dibuka dalam cakupan Anda.</p>@endforelse

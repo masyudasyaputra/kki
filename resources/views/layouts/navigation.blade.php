@@ -11,11 +11,16 @@
     };
 
     $isSuperAdmin = $hasRole('super_admin');
-    $isAdmin = $isSuperAdmin || $hasRole(['pb', 'pengprov', 'pengcab', 'admin_dojo', 'admin_pengprov', 'admin_pengcab']);
+    $isHigherOfficial = $isSuperAdmin || $hasRole(['pb', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab']);
+    $isDojoManagerOnly = !$isHigherOfficial && ($hasRole('admin_dojo') || $u->isDojoCoach());
+    $isAdmin = $isHigherOfficial || $hasRole('admin_dojo');
     $isStruktural = $isSuperAdmin || $hasRole(['pb', 'pengprov', 'pengcab']);
     $isSistemAdmin = $hasRole(['pb', 'super_admin', 'pengprov', 'admin_pengprov']);
     $canVerifyOfficials = \App\Services\RoleAccess::reviewsOfficials($u);
     $pendingOfficialVerifications = $canVerifyOfficials ? app(\App\Services\OfficialReview::class)->pendingCount($u) : 0;
+    $canVerifyQualifications = $hasRole(\App\Services\QualificationReview::REVIEWERS);
+    $pendingQualificationVerifications = $canVerifyQualifications ? app(\App\Services\QualificationReview::class)->pendingCount($u) : 0;
+    $pendingOrganizationVerifications = $pendingOfficialVerifications + $pendingQualificationVerifications;
     $canManageTemplates = \App\Services\RoleAccess::certificateTemplates($u);
 
     $homeHref = route('dashboard');
@@ -60,7 +65,15 @@
         <button type="button" @click="sidebarOpen = false" class="rounded-lg p-2 text-slate-400 lg:hidden" aria-label="Tutup navigasi">&times;</button>
     </div>
     <nav aria-label="Navigasi utama" class="sidebar-groups min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <a href="{{ $homeHref }}" class="sidebar-link sidebar-standalone-link {{ $activeDashboard ? 'is-active' : '' }}" @if($activeDashboard) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>{{ $u->role === 'member' ? 'Beranda Karateka' : 'Dashboard' }}</span></a>
+        <a href="{{ $homeHref }}" class="sidebar-link sidebar-standalone-link {{ $activeDashboard ? 'is-active' : '' }}" @if($activeDashboard) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>{{ $isDojoManagerOnly ? 'Dashboard Dojo' : ($isAdmin ? 'Dashboard' : 'Beranda Karateka') }}</span></a>
+
+        @if ($isDojoManagerOnly)
+            <p class="sidebar-section-label">Kelola Dojo</p>
+            <a href="{{ route('admin.members.index') }}" class="sidebar-link {{ request()->routeIs('admin.members.index', 'admin.members.show') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.index', 'admin.members.show')) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota Dojo</span></a>
+            <a href="{{ route('admin.members.create') }}" class="sidebar-link {{ request()->routeIs('admin.members.create', 'admin.members.review') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.create', 'admin.members.review')) aria-current="page" @endif><x-sidebar-icon name="membership" /><span>Tambah Anggota Dojo</span></a>
+            <a href="{{ route('admin.exams.index') }}" class="sidebar-link {{ $activeExams && !$activeExamFees ? 'is-active' : '' }}" @if($activeExams && !$activeExamFees) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Ujian Dojo</span></a>
+            <a href="{{ route('admin.finance.index') }}" class="sidebar-link {{ $activeFinance ? 'is-active' : '' }}" @if($activeFinance) aria-current="page" @endif><x-sidebar-icon name="receipt" /><span>Keuangan Dojo</span></a>
+        @endif
 
         @if ($hasRole('member'))
             @php
@@ -77,6 +90,9 @@
                 ]);
             @endphp
             <p class="sidebar-section-label">Ruang Karateka</p>
+            @if ($isAdmin)
+                <a href="{{ route('member.dashboard') }}" class="sidebar-link {{ request()->routeIs('member.dashboard') ? 'is-active' : '' }}" @if(request()->routeIs('member.dashboard')) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>Beranda Karateka</span></a>
+            @endif
             @foreach ($memberNavLinks as [$memberRoute, $memberIcon, $memberLabel])
                 <a href="{{ route($memberRoute) }}" class="sidebar-link {{ request()->routeIs($memberRoute) ? 'is-active' : '' }}" @if(request()->routeIs($memberRoute)) aria-current="page" @endif><x-sidebar-icon :name="$memberIcon" /><span>{{ $memberLabel }}</span></a>
             @endforeach
@@ -86,33 +102,34 @@
             <a href="{{ route('public.dojos') }}" class="sidebar-link"><x-sidebar-icon name="building" /><span>Direktori Dojo</span></a>
         @endif
 
-        @if ($isStruktural || $isSistemAdmin || $canVerifyOfficials || $hasRole(\App\Services\QualificationReview::REVIEWERS))
+        @if ($isStruktural || $isSistemAdmin || $canVerifyOfficials || $canVerifyQualifications)
             <details name="kki-sidebar-menu" class="sidebar-group" @if($activeOfficials || $activeDojos || request()->routeIs('admin.official-verifications.*', 'admin.qualifications.*')) open @endif>
-                <summary><x-sidebar-icon name="organization" /><span>Organisasi</span>@if($pendingOfficialVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingOfficialVerifications }} pengajuan pengurus menunggu verifikasi">{{ $pendingOfficialVerifications }}</span>@endif<span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
+                <summary><x-sidebar-icon name="organization" /><span>Organisasi</span>@if($pendingOrganizationVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingOrganizationVerifications }} pengajuan organisasi menunggu verifikasi">{{ $pendingOrganizationVerifications }}</span>@endif<span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="sidebar-group-items">
                     <a href="{{ route('admin.officials.index') }}" class="sidebar-link {{ $activeOfficials ? 'is-active' : '' }}" @if($activeOfficials) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Pengurus</span></a>
                     @if ($canVerifyOfficials)<a href="{{ route('admin.official-verifications.index') }}" class="sidebar-link {{ request()->routeIs('admin.official-verifications.*') ? 'is-active' : '' }}" @if(request()->routeIs('admin.official-verifications.*')) aria-current="page" @endif><x-sidebar-icon name="people" /><span class="min-w-0 flex-1">Verifikasi Pengurus</span>@if($pendingOfficialVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingOfficialVerifications }} pengajuan pengurus menunggu verifikasi">{{ $pendingOfficialVerifications }}</span>@endif</a>@endif
                     @if($isAdmin)<a href="{{ route('admin.dojos.index') }}" class="sidebar-link {{ $activeDojos ? 'is-active' : '' }}" @if($activeDojos) aria-current="page" @endif><x-sidebar-icon name="building" /><span>Dojo</span></a>@endif
-                    @if($hasRole(\App\Services\QualificationReview::REVIEWERS))<a href="{{ route('admin.qualifications.index') }}" class="sidebar-link {{ request()->routeIs('admin.qualifications.*') ? 'is-active' : '' }}" @if(request()->routeIs('admin.qualifications.*')) aria-current="page" @endif><x-sidebar-icon name="certificate" /><span>Verifikasi Wasit/Juri</span></a>@endif
+                    @if($canVerifyQualifications)<a href="{{ route('admin.qualifications.index') }}" class="sidebar-link {{ request()->routeIs('admin.qualifications.*') ? 'is-active' : '' }}" @if(request()->routeIs('admin.qualifications.*')) aria-current="page" @endif><x-sidebar-icon name="certificate" /><span class="min-w-0 flex-1">Verifikasi Wasit/Juri</span>@if($pendingQualificationVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingQualificationVerifications }} pengajuan wasit/juri menunggu verifikasi">{{ $pendingQualificationVerifications }}</span>@endif</a>@endif
                 </div>
             </details>
         @endif
 
-        @if ($canViewMembers || $canVerifyMembers)
+        @if ((!$isDojoManagerOnly && $canViewMembers) || $canVerifyMembers)
             <details name="kki-sidebar-menu" class="sidebar-group" @if($activeMembers || request()->routeIs('admin.verifications.*')) open @endif>
                 <summary><x-sidebar-icon name="membership" /><span>Keanggotaan</span>@if($pendingMemberVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingMemberVerifications }} pengajuan keanggotaan menunggu verifikasi">{{ $pendingMemberVerifications }}</span>@endif<span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="sidebar-group-items">
-                    @if ($canViewMembers)<a href="{{ route('admin.members.index') }}" class="sidebar-link {{ $activeMembers ? 'is-active' : '' }}" @if($activeMembers) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota</span></a>@endif
+                    @if (!$isDojoManagerOnly && $canViewMembers)<a href="{{ route('admin.members.index') }}" class="sidebar-link {{ request()->routeIs('admin.members.index', 'admin.members.show') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.index', 'admin.members.show')) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota</span></a>@endif
+                    @if (!$isDojoManagerOnly && $canViewMembers)<a href="{{ route('admin.members.create') }}" class="sidebar-link {{ request()->routeIs('admin.members.create', 'admin.members.review') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.create', 'admin.members.review')) aria-current="page" @endif><x-sidebar-icon name="membership" /><span>Tambah Anggota</span></a>@endif
                     @if ($canVerifyMembers)<a href="{{ route('admin.verifications.index') }}" class="sidebar-link {{ request()->routeIs('admin.verifications.*') ? 'is-active' : '' }}" @if(request()->routeIs('admin.verifications.*')) aria-current="page" @endif><x-sidebar-icon name="people" /><span class="min-w-0 flex-1">Verifikasi Keanggotaan</span>@if($pendingMemberVerifications > 0)<span class="sidebar-notification-badge" aria-label="{{ $pendingMemberVerifications }} pengajuan menunggu verifikasi">{{ $pendingMemberVerifications }}</span>@endif</a>@endif
                 </div>
             </details>
         @endif
 
-        @if ($canOpenExams || $canOpenExamReviews || $hasRole(['pb', 'dewan_guru_pusat']))
+        @if ((!$isDojoManagerOnly && $canOpenExams) || $canOpenExamReviews || $hasRole(['pb', 'dewan_guru_pusat']))
             <details name="kki-sidebar-menu" class="sidebar-group" @if(($activeExams && !$activeExamFees) || request()->routeIs('admin.exam-reviews.*', 'admin.oversight')) open @endif>
                 <summary><x-sidebar-icon name="exam-cert" /><span>Ujian & Sertifikasi</span><span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="sidebar-group-items">
-                    @if ($canOpenExams)<a href="{{ route('admin.exams.index') }}" class="sidebar-link {{ $activeExams && !$activeExamFees ? 'is-active' : '' }}" @if($activeExams && !$activeExamFees) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Jadwal & Peserta Ujian</span></a>@endif
+                    @if (!$isDojoManagerOnly && $canOpenExams)<a href="{{ route('admin.exams.index') }}" class="sidebar-link {{ $activeExams && !$activeExamFees ? 'is-active' : '' }}" @if($activeExams && !$activeExamFees) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Jadwal & Peserta Ujian</span></a>@endif
             @if($hasRole(['pb', 'super_admin', 'dewan_guru_pusat']))<a class="sidebar-link {{ request()->routeIs('admin.oversight') ? 'is-active' : '' }}" href="{{ route('admin.oversight') }}" @if(request()->routeIs('admin.oversight')) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Pemantauan Nasional</span></a>@endif
                     @if ($canOpenExamReviews)<a class="sidebar-link {{ request()->routeIs('admin.exam-reviews.*') ? 'is-active' : '' }}" href="{{ route('admin.exam-reviews.index') }}" @if(request()->routeIs('admin.exam-reviews.*')) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Hasil & Verifikasi Ujian</span></a>@endif
                 </div>
@@ -122,7 +139,7 @@
 
         <a class="sidebar-link {{ request()->routeIs('privacy.index') ? 'is-active' : '' }}" href="{{ route('privacy.index') }}"><x-sidebar-icon name="settings" /><span>Privasi & PDP</span></a>
         @if($isSuperAdmin)<a class="sidebar-link {{ request()->routeIs('privacy.admin') ? 'is-active' : '' }}" href="{{ route('privacy.admin') }}"><x-sidebar-icon name="settings" /><span>Permintaan PDP</span></a>@endif
-        @if ($canViewFinance)
+        @if (!$isDojoManagerOnly && $canViewFinance)
             <details name="kki-sidebar-menu" class="sidebar-group" @if($activeFinance) open @endif>
                 <summary><x-sidebar-icon name="wallet" /><span>Keuangan</span><span class="sidebar-chevron" aria-hidden="true">⌄</span></summary>
                 <div class="sidebar-group-items">

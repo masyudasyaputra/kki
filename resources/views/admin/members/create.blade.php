@@ -4,6 +4,24 @@
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
+    @php
+        $singleManagedDojo = $role === 'admin_dojo' && $dojos->count() === 1 ? $dojos->first() : null;
+        $lockedCityFlag = $role === 'pengcab' || ($role === 'admin_dojo' && $cities->count() === 1);
+        $lockedDojoFlag = $role === 'admin_dojo' && $dojos->count() === 1;
+        $defaultProvinceId = $role === 'pb'
+            ? (old('province_id') ?? (auth()->user()->province_id ?? (auth()->user()->dojo?->province_id ?? '')))
+            : ($provinces->first()?->id ?? auth()->user()->province_id ?? auth()->user()->dojo?->province_id ?? '');
+        $defaultCityId = $lockedCityFlag
+            ? (string) ($cities->first()?->id ?? auth()->user()->city_id ?? auth()->user()->dojo?->city_id ?? '')
+            : '';
+        $defaultDojoId = $lockedDojoFlag
+            ? (string) ($singleManagedDojo?->id ?? auth()->user()->dojo_id ?? '')
+            : '';
+        $headerDojoLabel = $role === 'admin_dojo'
+            ? ($singleManagedDojo?->name ?? ($dojos->isNotEmpty() ? 'Pilih dojo binaan (' . $dojos->count() . ' dojo)' : 'Belum diatur'))
+            : 'Pilih pada setiap murid';
+    @endphp
+
     <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -13,7 +31,7 @@
                 <p class="page-subtitle">
                     <span>Dojo:</span>
                     <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">
-                        {{ $role === 'admin_dojo' ? (auth()->user()->dojo?->name ?? 'Belum diatur') : 'Pilih pada setiap murid' }}
+                        {{ $headerDojoLabel }}
                     </span>
                 </p>
             </div>
@@ -34,20 +52,18 @@
         showPass: false,
         availableCities: @js($cities->map->only(['id', 'name', 'province_id'])->values()),
         availableDojos: @js($dojos),
-        lockedCity: @js(in_array($role, ['pengcab', 'admin_dojo'])),
-        lockedDojo: @js($role === 'admin_dojo'),
+        lockedCity: @js($lockedCityFlag),
+        lockedDojo: @js($lockedDojoFlag),
         draftKey: @js('collective_members_' . auth()->id()),
         passwordFor(member) {
             const dojo = this.availableDojos.find(d => String(d.id) === String(member.dojo_id));
             return ((dojo?.name || 'DOJO').trim().split(/\s+/)[0]).toUpperCase() + '123';
         },
 
-        province_id: '{{ $role === 'pb'
-            ? old('province_id') ?? (auth()->user()->province_id ?? (auth()->user()->dojo->province_id ?? ''))
-            : auth()->user()->province_id ?? (auth()->user()->dojo->province_id ?? '') }}',
+        province_id: '{{ $defaultProvinceId }}',
 
-        city_id: @js(in_array($role, ['pengcab', 'admin_dojo']) ? (string) (auth()->user()->city_id ?? auth()->user()->dojo?->city_id ?? '') : ''),
-        dojo_id: '{{ auth()->user()->dojo_id ?? '' }}',
+        city_id: @js($defaultCityId),
+        dojo_id: '{{ $defaultDojoId }}',
         memberCities: [],
         regionError: '',
         loadMemberCities(reset = false) {
@@ -223,7 +239,7 @@
                                     <input type="hidden" name="province_id" x-bind:value="province_id">
                                     <div class="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
                                         <p class="text-xs font-semibold text-slate-800 uppercase">
-                                            {{ auth()->user()->province->name ?? (auth()->user()->dojo->province->name ?? 'PROVINSI') }}
+                                            {{ $provinces->first()?->name ?? auth()->user()->province?->name ?? auth()->user()->dojo?->province?->name ?? 'PROVINSI' }}
                                         </p>
                                         <p class="text-[11px] text-slate-500 mt-0.5">Sesuai cakupan akses akun</p>
                                     </div>
@@ -238,9 +254,9 @@
                                 <input type="hidden" name="city_id" x-bind:value="city_id">
                                 <div class="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
                                     <p class="text-xs font-semibold text-slate-800 uppercase">
-                                        {{ in_array($role, ['pengcab', 'admin_dojo']) ? (auth()->user()->city?->name ?? auth()->user()->dojo?->city?->name ?? 'Belum diatur') : 'Pilih pada setiap murid' }}
+                                        {{ $lockedCityFlag ? ($cities->first()?->name ?? auth()->user()->city?->name ?? auth()->user()->dojo?->city?->name ?? 'Belum diatur') : 'Pilih pada setiap murid' }}
                                     </p>
-                                    <p class="text-[11px] text-slate-500 mt-0.5">Terkunci otomatis</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">{{ $lockedCityFlag ? 'Terkunci otomatis' : 'Sesuai cakupan dojo binaan' }}</p>
                                 </div>
                             </div>
 
@@ -252,9 +268,9 @@
                                 <input type="hidden" name="dojo_id" x-bind:value="dojo_id">
                                 <div class="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
                                     <p class="text-xs font-semibold text-slate-800 uppercase">
-                                        {{ $role === 'admin_dojo' ? (auth()->user()->dojo?->name ?? 'Belum diatur') : 'Pilih pada setiap murid' }}
+                                        {{ $headerDojoLabel }}
                                     </p>
-                                    <p class="text-[11px] text-slate-500 mt-0.5">Terkunci otomatis</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">{{ $lockedDojoFlag ? 'Terkunci otomatis' : 'Pilih dari dojo binaan Anda' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -389,7 +405,7 @@
 
                                     <div class="sm:col-span-1 xl:col-span-2"><label class="member-form-label">Pelatih awal<input type="text" :name="'members[' + index + '][first_coach]'" x-model="member.first_coach" maxlength="255" placeholder="Nama pelatih" class="member-form-control mt-1.5 w-full h-11 rounded-xl border-slate-200 px-3.5 text-sm focus:border-[#762137] focus:ring-[#762137]/15"></label></div>
                                     <div class="sm:col-span-2 xl:col-span-4"><label class="member-form-label">Alamat (opsional)<textarea :name="'members[' + index + '][address]'" x-model="member.address" maxlength="2000" rows="3" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan" class="member-form-control mt-1.5 w-full rounded-xl border-slate-200 px-3.5 py-3 text-sm focus:border-[#762137] focus:ring-[#762137]/15"></textarea></label></div>
-                                    <div class="sm:col-span-1 xl:col-span-2"><label class="member-form-label">Nama dojo<select :name="'members[' + index + '][dojo_id]'" x-model="member.dojo_id" :disabled="lockedDojo" class="member-form-control mt-1.5 w-full h-11 rounded-xl border-slate-200 px-3.5 text-sm focus:border-[#762137] focus:ring-[#762137]/15"><option value="">Pilih dojo</option><template x-for="dojo in availableDojos.filter(d => String(d.city_id) === String(member.city_id))" :key="dojo.id"><option :value="String(dojo.id)" x-text="dojo.name"></option></template></select></label></div>
+                                    <div class="sm:col-span-1 xl:col-span-2"><label class="member-form-label">Nama dojo<select :name="'members[' + index + '][dojo_id]'" x-model="member.dojo_id" :disabled="lockedDojo" @if($role === 'admin_dojo') required @endif class="member-form-control mt-1.5 w-full h-11 rounded-xl border-slate-200 px-3.5 text-sm focus:border-[#762137] focus:ring-[#762137]/15"><option value="">Pilih dojo</option><template x-for="dojo in availableDojos.filter(d => String(d.city_id) === String(member.city_id))" :key="dojo.id"><option :value="String(dojo.id)" x-text="dojo.name"></option></template></select></label></div>
                                     <input type="hidden" :disabled="!lockedDojo" :name="'members[' + index + '][dojo_id]'" :value="member.dojo_id">
                                     {{-- Sabuk Saat Ini --}}
                                     <div>
