@@ -63,6 +63,7 @@ class RegisteredUserController extends Controller
             $request->merge(['whatsapp' => $phone]);
         }
         $data = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=6000,max_height=6000'],
             'belt_diploma' => [$isOfficial ? 'exclude' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'directory_consent' => ['nullable', 'boolean'],
             'registration_type' => ['required', Rule::in(['karateka', 'official'])],
@@ -82,6 +83,12 @@ class RegisteredUserController extends Controller
             'dojo_id' => ['nullable', 'integer', Rule::exists('dojos', 'id')->where('city_id', $request->input('city_id'))],
             'belt_level_id' => [Rule::requiredIf(!$isOfficial), 'nullable', 'integer', \Illuminate\Validation\Rule::exists('belt_levels', 'id')->where('is_active', true)],
         ], [
+            'photo.required' => 'Pasfoto wajib diunggah.',
+            'photo.image' => 'Pasfoto harus berupa gambar.',
+            'photo.mimes' => 'Gunakan pasfoto berformat JPG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran pasfoto maksimal 2 MB.',
+            'photo.dimensions' => 'Dimensi pasfoto maksimal 6000 × 6000 piksel.',
+            'photo.uploaded' => 'Pasfoto gagal diunggah. Periksa ukuran berkas lalu coba lagi.',
             'birth_place.required' => 'Tempat lahir wajib diisi.',
             'birth_date.required' => 'Tanggal lahir wajib diisi.',
             'parent_name.required' => 'Nama orang tua / wali wajib diisi.',
@@ -99,9 +106,10 @@ class RegisteredUserController extends Controller
             'city_id.exists' => 'Cabang harus sesuai dengan provinsi yang dipilih.',
             'dojo_id.exists' => 'Dojo harus sesuai dengan kabupaten / kota yang dipilih.',
         ]);
+        $photoPath = null;
         $diplomaPath = null;
         try {
-            $user = DB::transaction(function () use ($data, $identity, &$diplomaPath) {
+            $user = DB::transaction(function () use ($data, $identity, &$photoPath, &$diplomaPath) {
                 $user = User::create([
                     'registration_type' => $data['registration_type'],
                     'requested_position' => $data['registration_type'] === 'official' ? $data['requested_position'] : null,
@@ -116,6 +124,11 @@ class RegisteredUserController extends Controller
                     'dojo_id' => $data['dojo_id'] ?? null, 'belt_level_id' => $data['belt_level_id'] ?? null,
                     'role' => 'member', 'positions' => ['member'], 'roles' => [], 'is_active' => false, 'google_id' => $identity['id'] ?? null,
                 ]);
+                $photoPath = $data['photo']->store('member-photos/'.$user->id, 'public');
+                if (! $photoPath) {
+                    throw new \RuntimeException('Pasfoto gagal disimpan.');
+                }
+                $user->forceFill(['photo' => $photoPath])->save();
                 if (isset($data['belt_diploma'])) {
                     $diplomaPath = $data['belt_diploma']->store('belt-diplomas/'.$user->id, 'local');
                     if (!$diplomaPath) throw new \RuntimeException('Ijazah gagal disimpan.');
@@ -133,6 +146,7 @@ class RegisteredUserController extends Controller
                 return $user;
             });
         } catch (\Throwable $exception) {
+            if ($photoPath) \Illuminate\Support\Facades\Storage::disk('public')->delete($photoPath);
             if ($diplomaPath) \Illuminate\Support\Facades\Storage::disk('local')->delete($diplomaPath);
             throw $exception;
         }

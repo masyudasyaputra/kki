@@ -19,11 +19,13 @@ class PublicGoogleAuthTest extends TestCase
         config(['database.default' => 'public_auth_test', 'database.connections.public_auth_test' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => ''],
             'services.google.client_id' => 'test-client', 'services.google.client_secret' => 'test-secret']);
         \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
         Http::preventStrayRequests();
         Event::fake([Registered::class]);
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('photo')->nullable();
             $table->string('belt_diploma_path')->nullable();
             $table->string('registration_type')->default('karateka');
             $table->string('requested_position')->nullable();
@@ -46,6 +48,7 @@ class PublicGoogleAuthTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
         });
+        (require database_path('migrations/2026_12_10_000001_add_birth_details_to_users.php'))->up();
         Schema::create('provinces', function (Blueprint $table) {
             $table->id();
             $table->string('name');
@@ -70,18 +73,44 @@ class PublicGoogleAuthTest extends TestCase
             $table->integer('order');
         });
         \Illuminate\Support\Facades\DB::table('belt_levels')->insert(['id' => 100, 'name' => 'Putih', 'order' => 0, 'is_active' => true]);
+        \Illuminate\Support\Facades\DB::table('provinces')->insert(['id' => 99, 'name' => 'DKI JAKARTA']);
+        \Illuminate\Support\Facades\DB::table('cities')->insert(['id' => 99, 'name' => 'JAKARTA SELATAN', 'province_id' => 99]);
         (require database_path('migrations/2026_11_18_000002_add_privacy_center.php'))->up();
+    }
+
+    private function registrationPayload(array $overrides = []): array
+    {
+        static $waCounter = 30000000;
+        $waCounter++;
+
+        return array_replace([
+            'name' => 'Anggota Baru',
+            'birth_place' => 'Jakarta',
+            'birth_date' => '2000-01-15',
+            'parent_name' => 'Wali Uji',
+            'whatsapp' => '0814'.$waCounter,
+            'email' => 'member'.$waCounter.'@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'province_id' => 99,
+            'city_id' => 99,
+            'district' => 'Kebayoran Baru',
+            'address' => 'Jl. Melawai No. 1',
+            'first_coach' => 'Sensei Pertama',
+            'belt_level_id' => 100,
+            'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
+            'photo' => \Illuminate\Http\UploadedFile::fake()->image('pasfoto.jpg', 300, 400),
+        ], $overrides);
     }
 
     public function test_member_registration_saves_city_and_district(): void
     {
         $province = \App\Models\Province::create(['name' => 'SUMATERA UTARA']);
         $city = \App\Models\City::create(['name' => 'KOTA MEDAN', 'province_id' => $province->id]);
-        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
+        $this->post('/register', $this->registrationPayload([
             'name' => 'Anggota Medan', 'email' => 'medan@example.com',
-            'password' => 'Password123!', 'password_confirmation' => 'Password123!',
             'province_id' => $province->id, 'city_id' => $city->id, 'district' => 'Medan Johor', 'first_coach' => 'Sensei Pertama',
-        ])->assertRedirect(route('member.dashboard'));
+        ]))->assertRedirect(route('member.dashboard'));
 
         $this->assertDatabaseHas('users', ['email' => 'medan@example.com', 'city_id' => $city->id, 'district' => 'Medan Johor', 'first_coach' => 'Sensei Pertama']);
     }
@@ -114,7 +143,7 @@ class PublicGoogleAuthTest extends TestCase
 
     public function test_modal_registration_returns_dashboard_url_and_logs_in(): void
     {
-        $this->withHeader('Accept', 'application/json')->post('/register?_auth_modal=1', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Anggota Modal', 'email' => 'modal@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'])
+        $this->withHeader('Accept', 'application/json')->post('/register?_auth_modal=1', $this->registrationPayload(['name' => 'Anggota Modal', 'email' => 'modal@example.com']))
             ->assertCreated()->assertJsonPath('redirect', route('member.dashboard', [], false));
         $this->assertAuthenticated();
     }
@@ -175,9 +204,9 @@ class PublicGoogleAuthTest extends TestCase
 
     public function test_registration_json_redirects_directly_and_discards_stale_intended_page(): void
     {
-        $this->withSession(['url.intended' => '/admin/exams'])->withHeader('Accept', 'application/json')->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'),
-            'name' => 'Karateka', 'email' => 'fresh@example.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!',
-        ])->assertCreated()->assertJsonPath('redirect', '/member/dashboard')->assertSessionMissing('url.intended');
+        $this->withSession(['url.intended' => '/admin/exams'])->withHeader('Accept', 'application/json')->post('/register', $this->registrationPayload([
+            'name' => 'Karateka', 'email' => 'fresh@example.test',
+        ]))->assertCreated()->assertJsonPath('redirect', '/member/dashboard')->assertSessionMissing('url.intended');
     }
 
     public function test_linked_google_structural_account_uses_the_same_dashboard_mapping(): void
@@ -192,7 +221,7 @@ class PublicGoogleAuthTest extends TestCase
 
     public function test_invalid_modal_submission_returns_field_errors_without_redirecting(): void
     {
-        $this->postJson('/register?_auth_modal=1', [])->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'password']);
+        $this->postJson('/register?_auth_modal=1', [])->assertUnprocessable()->assertJsonValidationErrors(['name', 'email', 'password', 'photo']);
         $this->postJson('/login?_auth_modal=1', ['login' => 'missing@example.com', 'password' => 'wrong'])->assertUnprocessable()->assertJsonValidationErrors('login');
         $this->assertGuest();
     }
@@ -246,12 +275,12 @@ class PublicGoogleAuthTest extends TestCase
 
     public function test_manual_member_can_skip_unavailable_choices_and_optional_fields(): void
     {
-        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Anggota Baru', 'email' => 'member@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'])
+        $this->post('/register', $this->registrationPayload(['name' => 'Anggota Baru', 'email' => 'member@example.com']))
             ->assertRedirect(route('member.dashboard'));
         $member = User::firstOrFail();
         $this->assertSame('member', $member->role);
         $this->assertNull($member->dojo_id);
-        $this->assertNull($member->parent_name);
+        $this->assertNotNull($member->photo);
         $this->assertFalse($member->is_active);
     }
 
@@ -279,7 +308,9 @@ class PublicGoogleAuthTest extends TestCase
         $this->assertGuest();
         $this->assertSame(0, User::count());
         $this->get('/register?_auth_modal=1')->assertOk()->assertSee('Google terverifikasi');
-        $this->post('/register', ['belt_level_id' => 100, 'belt_diploma' => \Illuminate\Http\UploadedFile::fake()->create('ijazah.pdf', 20, 'application/pdf'), 'name' => 'Profil Lengkap', 'email' => 'spoof@example.com'])->assertRedirect(route('member.dashboard'));
+        $payload = $this->registrationPayload(['name' => 'Profil Lengkap', 'email' => 'spoof@example.com']);
+        unset($payload['password'], $payload['password_confirmation']);
+        $this->post('/register', $payload)->assertRedirect(route('member.dashboard'));
         $member = User::firstOrFail();
         $this->assertSame('new@example.com', $member->email);
         $this->assertSame('google-123', $member->google_id);

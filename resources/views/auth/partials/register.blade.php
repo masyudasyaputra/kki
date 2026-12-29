@@ -12,6 +12,17 @@
         province: @js((string) old('province_id', '')), city: @js((string) old('city_id', '')), dojo: @js((string) old('dojo_id', '')),
         district: @js((string) old('district', '')), districtOpen: false, districtActiveIndex: -1,
         districts: [], cities: [], dojos: [], loadingCities: false, loadingDojos: false, regionError: '', visible: false,
+        photoPreview: null, photoObjectUrl: null,
+        onPhotoChange(event) {
+            if (this.photoObjectUrl) { URL.revokeObjectURL(this.photoObjectUrl); this.photoObjectUrl = null; }
+            const file = event.target.files && event.target.files[0];
+            if (file && file.type && file.type.startsWith('image/')) {
+                this.photoObjectUrl = URL.createObjectURL(file);
+                this.photoPreview = this.photoObjectUrl;
+            } else {
+                this.photoPreview = null;
+            }
+        },
         districtOptions() {
             const term = this.district.trim().toLocaleLowerCase('id');
             const seen = new Set();
@@ -60,6 +71,23 @@
         @if ($errors->any())<div role="alert" class="auth-error-summary"><p class="font-semibold">Periksa kembali data Anda.</p><ul class="mt-1 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <fieldset class="auth-section registration-section"><legend><span class="registration-step">01</span> Identitas pendaftar</legend>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+                    <div class="flex items-start gap-3.5">
+                        <div class="flex h-24 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white">
+                            <img x-show="photoPreview" x-cloak :src="photoPreview" alt="Pratinjau pasfoto" class="h-full w-full object-cover">
+                            <div x-show="!photoPreview" class="flex flex-col items-center justify-center gap-1 px-1.5 text-center text-slate-400">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                                <span class="text-[10px] font-medium leading-tight">Pasfoto 3:4</span>
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <x-input-label for="photo" value="Pasfoto *" />
+                            <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" required @change="onPhotoChange($event)" aria-describedby="photo-help" />
+                            <p id="photo-help" class="mt-1.5 text-xs text-slate-500">Wajib untuk pendaftaran karateka dan pengurus. Format JPG, PNG, atau WebP maksimal 2 MB (disarankan pasfoto tegak 3:4). Jika formulir gagal dikirim, pilih kembali pasfoto Anda.</p>
+                            <x-input-error :messages="$errors->get('photo')" class="mt-1" />
+                        </div>
+                    </div>
+                </div>
                 <div><x-input-label for="birth_place" value="Tempat lahir *" /><x-text-input id="birth_place" name="birth_place" type="text" :value="old('birth_place')" required maxlength="150" placeholder="Kota tempat lahir" /><x-input-error :messages="$errors->get('birth_place')" class="mt-2" /></div>
                 <div><x-input-label for="birth_date" value="Tanggal lahir *" /><x-text-input id="birth_date" name="birth_date" type="date" :value="old('birth_date')" required :max="now()->toDateString()" autocomplete="bday" /><x-input-error :messages="$errors->get('birth_date')" class="mt-2" /></div>
                 <div><x-input-label for="name" value="Nama lengkap *" /><x-text-input id="name" name="name" type="text" :value="old('name', $googleIdentity['name'] ?? '')" required autocomplete="name" placeholder="Nama lengkap" /></div>
