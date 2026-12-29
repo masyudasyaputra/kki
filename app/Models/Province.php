@@ -11,6 +11,7 @@ class Province extends Model
         $name = strtoupper(trim($this->name ?? ''));
         $name = preg_replace('/\s*\([^)]*\)$/u', '', $name);
         $name = preg_replace('/^(PROVINSI|PROV\.)\s+/', '', $name);
+        $name = preg_replace('/\s+/u', ' ', trim($name));
 
         return [
             'ACEH' => 'ACH', 'SUMATERA UTARA' => 'SMT', 'SUMUT' => 'SMT',

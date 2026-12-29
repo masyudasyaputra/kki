@@ -71,6 +71,56 @@ class MemberNumberManagementTest extends TestCase
         $this->assertSame(1, MemberNumberChange::where('member_id', $member->id)->count());
     }
 
+    public function test_changing_province_from_jakarta_to_west_java_updates_auto_prefix_but_preserves_manual_numbers(): void
+    {
+        DB::table('provinces')->insert([
+            ['id' => 2, 'name' => 'DKI JAKARTA'],
+            ['id' => 3, 'name' => 'JAWA BARAT'],
+        ]);
+        $member = $this->user();
+        $member->forceFill(['province_id' => 2, 'member_number_override' => 'JKT-000709', 'member_number_manual' => false])->saveQuietly();
+        $manual = $this->user();
+        $manual->forceFill(['province_id' => 2, 'member_number_override' => 'JKT-000710', 'member_number_manual' => true])->saveQuietly();
+
+        $member->update(['province_id' => 3]);
+        $manual->update(['province_id' => 3]);
+
+        $this->assertSame('JBR-000709', $member->fresh()->member_number);
+        $this->assertDatabaseHas('member_number_changes', [
+            'member_id' => $member->id,
+            'before_number' => 'JKT-000709',
+            'after_number' => 'JBR-000709',
+            'mode' => 'auto',
+        ]);
+        $this->assertSame('JKT-000710', $manual->fresh()->member_number);
+        $this->assertSame(0, MemberNumberChange::where('member_id', $manual->id)->count());
+    }
+
+    public function test_mismatched_region_migration_repairs_jkt_to_jbr_for_west_java_members(): void
+    {
+        DB::table('provinces')->insert([
+            ['id' => 2, 'name' => 'DKI JAKARTA'],
+            ['id' => 3, 'name' => 'JAWA BARAT'],
+        ]);
+        $member = $this->user();
+        $member->forceFill(['province_id' => 3, 'member_number_override' => 'JKT-000709', 'member_number_manual' => false])->saveQuietly();
+        $manual = $this->user();
+        $manual->forceFill(['province_id' => 3, 'member_number_override' => 'JKT-000710', 'member_number_manual' => true])->saveQuietly();
+        $conflict = $this->user();
+        $conflict->forceFill(['province_id' => 3, 'member_number_override' => 'JKT-000711', 'member_number_manual' => false])->saveQuietly();
+        $taken = $this->user();
+        $taken->forceFill(['province_id' => 3, 'member_number_override' => 'JBR-000711', 'member_number_manual' => false])->saveQuietly();
+
+        $migration = require database_path('migrations/2026_12_29_000001_repair_mismatched_member_region_codes.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('JBR-000709', $member->fresh()->member_number);
+        $this->assertSame('JKT-000710', $manual->fresh()->member_number);
+        $this->assertSame('JKT-000711', $conflict->fresh()->member_number);
+        $this->assertSame(1, MemberNumberChange::where('member_id', $member->id)->count());
+    }
+
     public function test_non_karateka_registration_does_not_issue_a_member_number(): void
     {
         Schema::table('users', fn (Blueprint $t) => $t->string('registration_type')->default('karateka'));

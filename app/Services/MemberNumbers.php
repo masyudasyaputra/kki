@@ -11,21 +11,37 @@ class MemberNumbers
 {
     public function repairUnknownRegion(User $member): void
     {
-        if ($member->role !== 'member' || $member->member_number_manual || $member->registration_type === 'official') return;
+        $this->syncRegionPrefix($member, true);
+    }
+
+    public function syncRegionPrefix(User $member, bool $onlyUnknown = false): void
+    {
+        if (!in_array('member', $member->assignedRoles(), true) || $member->member_number_manual || $member->registration_type === 'official') return;
+        $schema = $member->getConnection()->getSchemaBuilder();
+        if (!$schema->hasColumn('users', 'member_number_override')) return;
         $before = $member->member_number_override;
-        if (!preg_match('/^(MSH-)?UNK-(\d{6,})$/D', $before ?? '', $matches)) return;
+        $pattern = $onlyUnknown ? '/^(MSH-)?(UNK)-(\d{6,})$/D' : '/^(MSH-)?([A-Z]{3})-(\d{6,})$/D';
+        if (!preg_match($pattern, $before ?? '', $matches)) return;
         $member->load('province');
         if (!$member->province) return;
-        $number = ($matches[1] ?? '').$member->province->member_prefix.'-'.$matches[2];
+        $currentPrefix = $matches[2];
+        $expectedPrefix = $member->province->member_prefix;
+        if ($currentPrefix === $expectedPrefix) return;
+        $number = ($matches[1] ?? '').$expectedPrefix.'-'.$matches[3];
         if (User::where('member_number_override', $number)->whereKeyNot($member->id)->exists()) return;
-        DB::transaction(function () use ($member, $before, $number) {
+        $reason = $currentPrefix === 'UNK'
+            ? 'Perbaikan kode UNK setelah provinsi anggota tersedia.'
+            : 'Penyesuaian kode provinsi pada nomor anggota mengikuti provinsi anggota.';
+        DB::transaction(function () use ($member, $before, $number, $reason, $schema) {
             $locked = User::whereKey($member->id)->lockForUpdate()->firstOrFail();
             if ($locked->member_number_override !== $before || $locked->member_number_manual ||
                 (int) $locked->province_id !== (int) $member->province_id) return;
             $locked->forceFill(['member_number_override' => $number])->saveQuietly();
-            MemberNumberChange::create(['member_id' => $locked->id, 'actor_id' => auth()->id(),
-                'before_number' => $before, 'after_number' => $number, 'mode' => 'auto',
-                'reason' => 'Perbaikan kode UNK setelah provinsi anggota tersedia.']);
+            if ($schema->hasTable('member_number_changes')) {
+                MemberNumberChange::create(['member_id' => $locked->id, 'actor_id' => auth()->id(),
+                    'before_number' => $before, 'after_number' => $number, 'mode' => 'auto',
+                    'reason' => $reason]);
+            }
             $member->setAttribute('member_number_override', $number);
         });
     }

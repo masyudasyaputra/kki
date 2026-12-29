@@ -81,7 +81,10 @@ class MembershipVerificationController extends Controller
             }
             $member->save();
             if ($member->verification_status !== $data['status']) $member->forceFill(['verification_status' => $data['status']])->saveQuietly();
-            if ($data['status'] === 'approved') app(\App\Services\MemberNumbers::class)->confirmBlackBelt($member, $request->user());
+            if ($data['status'] === 'approved') {
+                app(\App\Services\MemberNumbers::class)->syncRegionPrefix($member);
+                app(\App\Services\MemberNumbers::class)->confirmBlackBelt($member, $request->user());
+            }
         });
         return redirect()->route('admin.verifications.show', $member)->with('success', 'Keputusan verifikasi berhasil disimpan.');
     }

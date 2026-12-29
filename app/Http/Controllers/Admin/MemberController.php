@@ -389,6 +389,8 @@ class MemberController extends Controller
                     //     throw new \RuntimeException("WhatsApp {$data['whatsapp']} sudah terdaftar.");
                     // }
 
+                    $memberProvinceId = (int) (City::whereKey($data['city_id'])->value('province_id') ?: $provinceId);
+
                     $member = User::create([
                         'name' => $data['name'],
                         'parent_name' => $data['parent_name'] ?? null,
@@ -398,7 +400,7 @@ class MemberController extends Controller
                         'role' => 'member',
                         'positions' => ['member'], 'roles' => [],
                         'is_active' => false,
-                        'province_id' => $provinceId,
+                        'province_id' => $memberProvinceId,
                         'city_id' => $data['city_id'],
                         'district' => $data['district'] ?? null,
                         'address' => $data['address'] ?? null,
