@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamCertificate;
 use App\Models\ExamParticipant;
 use App\Models\EventCertificate;
+use App\Support\MemberCardData;
+use App\Support\PageSize;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;

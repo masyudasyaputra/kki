@@ -180,8 +180,17 @@ class MemberCardVerificationGateTest extends TestCase
                 ->assertDontSee('Unduh Sisi depan (PNG)')
                 ->assertDontSee('Unduh Sisi belakang (PNG)');
 
-            // Dashboard overview & profile must also hide Kartu Anggota links while unverified
+            // Dashboard overview, exams, payments, certificates & profile must render 200 and hide Kartu Anggota links while unverified
             $this->actingAs($fresh)->get(route('member.dashboard'))
+                ->assertOk()
+                ->assertDontSee(route('member.card'));
+            $this->actingAs($fresh)->get(route('member.exams'))
+                ->assertOk()
+                ->assertDontSee(route('member.card'));
+            $this->actingAs($fresh)->get(route('member.payments'))
+                ->assertOk()
+                ->assertDontSee(route('member.card'));
+            $this->actingAs($fresh)->get(route('member.certificates'))
                 ->assertOk()
                 ->assertDontSee(route('member.card'));
             $this->actingAs($fresh)->get(route('profile.edit'))
