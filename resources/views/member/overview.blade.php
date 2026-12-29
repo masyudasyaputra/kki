@@ -21,6 +21,9 @@
     }
     if (str_contains($normalizedBelt, 'biru tua')) $theme[0] = '#10284f';
     $hasBeltStripe = str_contains($normalizedBelt, 'strip');
+    $cardEligible = \App\Support\MemberCardData::isEligible($user);
+    $quickActions = [['exams', 'exam', 'Ujian saya'], ['payments', 'wallet', 'Pembayaran'], ['certificates', 'certificate', 'Sertifikat']];
+    if ($cardEligible) $quickActions[] = ['card', 'membership', 'Kartu anggota'];
 @endphp
 <div class="karateka-dashboard">
     <div class="kd-welcome">
@@ -35,12 +38,12 @@
                 <img src="{{ asset('images/logo-kki-dark.png') }}" class="kd-rank-watermark" alt="" aria-hidden="true" width="1024" height="1024">
                 <div class="kd-rank-top"><span class="kd-kicker">PERJALANAN KARATEKA</span><span class="kd-pill">Kushin Ryu M. Karate-Do Indonesia</span></div>
                 <div class="kd-rank-content"><div><p>Tingkatan saat ini</p><h2>{{ $beltName ?: 'Belum ditentukan' }}</h2><p>{{ $user->beltLevel?->kyu_dan ?? 'Lengkapi data tingkatan di profil' }}</p>@if($hasBeltStripe)<span class="kd-stripe-label"><i aria-hidden="true"></i>Strip emas</span>@endif</div></div>
-                <div class="kd-rank-footer"><span>Setiap latihan, satu langkah lebih maju.</span><a href="{{ route('member.card') }}">Kartu anggota <span aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a></div>
+                <div class="kd-rank-footer"><span>Setiap latihan, satu langkah lebih maju.</span>@if($cardEligible)<a href="{{ route('member.card') }}">Kartu anggota <span aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>@else<span>Kartu aktif setelah terverifikasi</span>@endif</div>
             </section>
 
             <section class="kd-actions-section"><div class="kd-section-heading"><h2>Akses cepat</h2><span>Ruang karateka Anda</span></div>
                 <div class="kd-actions">
-                    @foreach ([['exams', 'exam', 'Ujian saya'], ['payments', 'wallet', 'Pembayaran'], ['certificates', 'certificate', 'Sertifikat'], ['card', 'membership', 'Kartu anggota']] as [$target, $icon, $label])
+                    @foreach ($quickActions as [$target, $icon, $label])
                         <a href="{{ route('member.'.$target) }}"><span class="kd-action-icon"><x-sidebar-icon :name="$icon" /></span><span>{{ $label }}</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
                     @endforeach
                 </div>

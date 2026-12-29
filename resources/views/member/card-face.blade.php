@@ -1,3 +1,5 @@
+@if (\App\Support\MemberCardData::isEligible($user))
+@php($cardData = $cardData ?? \App\Support\MemberCardData::forUser($user))
 @php($cardTheme = $cardData['theme'])
 <div id="member-card-{{ $side }}" class="kki-id-card kki-id-{{ $side }} {{ $cardTheme['stripe'] ? 'kki-id-striped' : '' }}" style="--card-start:{{ $cardTheme['start'] }};--card-base:{{ $cardTheme['base'] }};--card-end:{{ $cardTheme['end'] }};--card-ink:{{ $cardTheme['ink'] }};--card-muted:{{ $cardTheme['muted'] }};--card-gold:{{ $cardTheme['accent'] }}">
     <img class="kki-id-watermark" src="{{ asset('images/logo-kki-dark.png') }}" alt="" aria-hidden="true" width="1024" height="1024">
@@ -16,3 +18,4 @@
     @if($cardTheme['stripe'])<div class="kki-id-belt-stripe" aria-hidden="true"></div>@endif
     <div class="kki-id-gold-line" aria-hidden="true"></div>
 </div>
+@endif

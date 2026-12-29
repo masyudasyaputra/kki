@@ -63,8 +63,21 @@
         <a href="{{ $homeHref }}" class="sidebar-link sidebar-standalone-link {{ $activeDashboard ? 'is-active' : '' }}" @if($activeDashboard) aria-current="page" @endif><x-sidebar-icon name="dashboard" /><span>{{ $u->role === 'member' ? 'Beranda Karateka' : 'Dashboard' }}</span></a>
 
         @if ($hasRole('member'))
+            @php
+                $memberNavLinks = [];
+                if (\App\Support\MemberCardData::isEligible($u)) {
+                    $memberNavLinks[] = ['member.card', 'membership', 'Kartu Anggota'];
+                }
+                $memberNavLinks = array_merge($memberNavLinks, [
+                    ['member.exams', 'exam', 'Ujian Saya'],
+                    ['events.index', 'exam', 'Events'],
+                    ['member.payments', 'wallet', 'Pembayaran'],
+                    ['member.certificates', 'certificate', 'Sertifikat Saya'],
+                    ['profile.edit', 'user', 'Profil Saya'],
+                ]);
+            @endphp
             <p class="sidebar-section-label">Ruang Karateka</p>
-            @foreach ([['member.card', 'membership', 'Kartu Anggota'], ['member.exams', 'exam', 'Ujian Saya'], ['events.index', 'exam', 'Events'], ['member.payments', 'wallet', 'Pembayaran'], ['member.certificates', 'certificate', 'Sertifikat Saya'], ['profile.edit', 'user', 'Profil Saya']] as [$memberRoute, $memberIcon, $memberLabel])
+            @foreach ($memberNavLinks as [$memberRoute, $memberIcon, $memberLabel])
                 <a href="{{ route($memberRoute) }}" class="sidebar-link {{ request()->routeIs($memberRoute) ? 'is-active' : '' }}" @if(request()->routeIs($memberRoute)) aria-current="page" @endif><x-sidebar-icon :name="$memberIcon" /><span>{{ $memberLabel }}</span></a>
             @endforeach
             @if($u->registration_type !== 'official')<a href="{{ route('qualifications.index') }}" class="sidebar-link {{ request()->routeIs('qualifications.*') ? 'is-active' : '' }}"><x-sidebar-icon name="certificate" /><span>Kompetensi Wasit/Juri</span></a>@endif

@@ -13,7 +13,7 @@ class MemberCardVerificationController extends Controller
 
         return response()->view('member.verify-card', [
             'cardData' => MemberCardData::forUser($member),
-            'verified' => $member->verification_status === 'approved',
+            'verified' => MemberCardData::isEligible($member),
         ])->header('Cache-Control', 'private, no-store')
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }

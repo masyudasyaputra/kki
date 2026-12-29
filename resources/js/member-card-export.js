@@ -176,6 +176,9 @@ export async function renderMemberCard(data, side) {
 }
 
 export async function downloadMemberCard(data, side) {
+    if (!data || data.verified !== true) {
+        throw new Error('Kartu anggota hanya dapat diunduh setelah akun terverifikasi.');
+    }
     const canvas = await renderMemberCard(data, side);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('PNG belum dapat dibuat. Silakan coba lagi.');

@@ -97,11 +97,12 @@ class MemberDashboardController extends Controller
         }
         $myExams = $section === 'exams' ? PageSize::paginate($participants->with(['exam', 'targetBelt'])->latest('id'), $request) : collect();
         $myPayments = $section === 'payments' ? PageSize::paginate($payments->latest('id'), $request) : collect();
-        $qrPngBase64 = $section === 'card'
+        $cardEligible = \App\Support\MemberCardData::isEligible($user);
+        $qrPngBase64 = $section === 'card' && $cardEligible
             ? base64_encode(QrCode::format('svg')->size(200)->errorCorrection('H')->generate(\App\Support\MemberCardData::verificationUrl($user)))
             : null;
 
-        return view('member.dashboard', compact('user', 'section', 'latestVerification', 'summary', 'myCertificates', 'myExams', 'myPayments', 'qrPngBase64')
+        return view('member.dashboard', compact('user', 'section', 'latestVerification', 'summary', 'myCertificates', 'myExams', 'myPayments', 'qrPngBase64', 'cardEligible')
             + app(\App\Services\QualificationBadges::class)->forUser($user));
     }
 }

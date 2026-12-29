@@ -11,7 +11,7 @@
         <section class="profile-summary">
             <div class="profile-avatar overflow-hidden">@if($user->photo)<img src="{{ url('storage/'.$user->photo) }}" alt="Pasfoto {{ $user->name }}" class="h-full w-full object-cover">@else{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}@endif</div>
             <div class="min-w-0 flex-1"><p class="profile-kicker">{{ $isMember ? 'Karateka KKI' : 'Akun KKI' }}</p><h2 class="break-words text-2xl font-bold">{{ $user->name }}</h2><p class="mt-1 break-all text-sm text-slate-500">{{ $user->email }}</p><div class="mt-3 flex flex-wrap gap-2">@foreach($user->allRoles() as $role)<span class="profile-chip">{{ \App\Services\RoleAccess::POSITIONS[$role] ?? \App\Services\RoleAccess::PERMISSIONS[$role] ?? str_replace('_', ' ', $role) }}</span>@endforeach @if($isMember)<x-verification-status :status="$user->verification_status" />@endif<span class="profile-chip {{ $user->is_active ? 'profile-chip-success' : '' }}">{{ $user->is_active ? 'Anggota aktif' : 'Belum aktif' }}</span></div></div>
-            @if($isMember)<a href="{{ route('member.card') }}" class="btn btn-secondary"><x-sidebar-icon name="membership" />Kartu anggota</a>@endif
+            @if($isMember && \App\Support\MemberCardData::isEligible($user))<a href="{{ route('member.card') }}" class="btn btn-secondary"><x-sidebar-icon name="membership" />Kartu anggota</a>@endif
         </section>
         @if(session('status') === 'profile-updated')<div class="profile-feedback" role="status">Profil berhasil disimpan. @if($isMember && $user->verification_status === 'pending')Data sabuk, wilayah, atau dojo yang berubah menunggu verifikasi pengurus provinsi atau Pusat.@endif</div>@endif
         @include('profile.partials.qualifications')

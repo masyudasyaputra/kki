@@ -6,6 +6,24 @@ use App\Models\User;
 
 class MemberCardData
 {
+    public static function isEligible(User $user): bool
+    {
+        if ($user->verification_status !== 'approved') {
+            return false;
+        }
+
+        if ($user->registration_type === 'official') {
+            $schema = $user->getConnection()->getSchemaBuilder();
+            if ($schema->hasTable('officials') && $schema->hasColumn('officials', 'user_id')) {
+                return $user->relationLoaded('official')
+                    ? $user->official !== null
+                    : $user->official()->exists();
+            }
+        }
+
+        return true;
+    }
+
     public static function verificationUrl(User $user): string
     {
         return \Illuminate\Support\Facades\URL::signedRoute('members.verify', ['member' => $user->id]);
@@ -15,6 +33,7 @@ class MemberCardData
     {
         return [
             'accountId' => (string) $user->id,
+            'verified' => self::isEligible($user),
             'name' => $user->name,
             'number' => $user->member_number ?: 'Belum diterbitkan',
             'dojo' => $user->dojo?->name ?? 'Belum dipilih',

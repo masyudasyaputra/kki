@@ -146,6 +146,7 @@ class QualificationTest extends TestCase
         $copy->kind = 'judge'; $copy->expires_at = null; $copy->save();
         $presentation = $badges->forUser($user);
         $this->assertSame('WASIT & JURI', $presentation['cardQualificationLabel']);
+        $user->forceFill(['verification_status' => 'approved'])->saveQuietly();
         $html = view('member.card', ['user' => $user, 'qrPngBase64' => base64_encode('<svg/>')] + $presentation)->render();
         $this->assertStringContainsString('kki-id-qualification', $html);
         $this->assertStringContainsString('WASIT &amp; JURI', $html);
