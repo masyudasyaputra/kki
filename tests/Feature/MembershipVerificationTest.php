@@ -506,4 +506,32 @@ class MembershipVerificationTest extends TestCase
         $this->actingAs($actor->fresh())->get(route('admin.verifications.index'))->assertForbidden();
     }
 
+    public function test_approved_count_matches_public_map_while_blocking_self_verification(): void
+    {
+        $approvedMember = $this->member(1, 1);
+        $approvedMember->forceFill(['verification_status' => 'approved', 'is_active' => true])->saveQuietly();
+
+        $reviewer = $this->actor('verifikator_anggota_pb', 1, 1);
+        $reviewer->forceFill([
+            'role' => 'member',
+            'positions' => ['member'],
+            'roles' => ['verifikator_anggota_pb'],
+            'verification_status' => 'approved',
+            'is_active' => true,
+        ])->saveQuietly();
+
+        $publicTotal = app(\App\Services\PublicMemberMap::class)->summary()['total'];
+        $this->assertSame(2, $publicTotal);
+        $this->assertSame($publicTotal, app(MembershipReview::class)->members($reviewer)->where('verification_status', 'approved')->count());
+
+        $this->actingAs($reviewer)->get(route('admin.verifications.index', ['status' => 'approved']))
+            ->assertOk()
+            ->assertSee('Akun Anda')
+            ->assertSee(route('admin.verifications.show', $approvedMember), false)
+            ->assertDontSee(route('admin.verifications.show', $reviewer), false);
+
+        $this->get(route('admin.verifications.show', $reviewer))->assertForbidden();
+        $this->post(route('admin.verifications.store', $reviewer), $this->decision($reviewer))->assertForbidden();
+    }
+
 }

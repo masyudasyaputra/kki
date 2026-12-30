@@ -10,7 +10,7 @@ class PublicMemberMap
     public function summary(): array
     {
         $regions = json_decode(file_get_contents(resource_path('data/maps/indonesia-provinces.json')), true, 512, JSON_THROW_ON_ERROR);
-        $members = User::members()->where('verification_status', 'approved');
+        $members = User::members()->excludeOfficialOnly()->where('verification_status', 'approved');
         $total = (clone $members)->count();
         $counts = []; $beltCounts = []; $mappedBelts = []; $catalog = [];
         if (Schema::hasColumn('users', 'province_id')) {

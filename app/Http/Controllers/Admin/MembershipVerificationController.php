@@ -43,6 +43,7 @@ class MembershipVerificationController extends Controller
 
     public function store(Request $request, int $member, MembershipReview $review)
     {
+        abort_if((int) $member === (int) $request->user()->id, 403, 'Anda tidak dapat memverifikasi pendaftaran keanggotaan atas nama sendiri.');
         abort_if($request->session()->has('impersonation'), 403, 'Kembali ke akun sendiri sebelum melakukan verifikasi.');
         $data = $request->validate([
             'status' => ['required', Rule::in(['approved', 'revision'])],

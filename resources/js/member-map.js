@@ -18,7 +18,7 @@ function initMap(root) {
     const markers = root.querySelector('[data-map-markers]');
     const maximum = Math.max(0, ...regions.map(region => region.count));
     const sorted = [...regions].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'));
-    let selected = sorted.find(region => region.count > 0) ?? null;
+    let selected = null;
     let zoom = 1, center = { x: mapWidth / 2, y: mapHeight / 2 }, drag;
     const node = (tag, attrs) => {
         const element = document.createElementNS(ns, tag);

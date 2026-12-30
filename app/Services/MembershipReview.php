@@ -28,9 +28,9 @@ class MembershipReview
 
     public function members(User $actor): Builder
     {
-        // A reviewer must never see or decide their own member application,
-        // even when a staff account also carries the member role.
-        $query = User::members()->excludeOfficialOnly()->whereKeyNot($actor->id);
+        // Include all members in scope so counts match national/regional totals;
+        // self-review and self-approval remain strictly blocked in MembershipVerificationController.
+        $query = User::members()->excludeOfficialOnly();
         if ($actor->hasRole('verifikator_sabuk_hitam') && !$actor->hasRole(['super_admin', 'pb', 'verifikator_anggota_pb'])) {
             $black = fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%hitam%']);
             if ($query->getModel()->getConnection()->getSchemaBuilder()->hasColumn('users', 'requested_belt_level_id')) {
