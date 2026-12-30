@@ -290,9 +290,9 @@ class MemberCardVerificationGateTest extends TestCase
         ]);
         $admin->forceFill(['email_verified_at' => now()])->saveQuietly();
 
-        $officialApplicant = User::create([
-            'name' => 'Setia Negara',
-            'email' => 'setia-negara@example.test',
+        $pureOfficialApplicant = User::create([
+            'name' => 'Pengurus Non Karateka',
+            'email' => 'pengurus-non-karateka@example.test',
             'password' => 'password',
             'role' => 'member',
             'positions' => ['member'],
@@ -300,9 +300,24 @@ class MemberCardVerificationGateTest extends TestCase
             'requested_position' => 'Ketua Pengprov',
             'province_id' => 1,
             'city_id' => 1,
-            'belt_level_id' => 1,
         ]);
-        $officialApplicant->forceFill(['verification_status' => 'pending'])->saveQuietly();
+        $pureOfficialApplicant->forceFill(['verification_status' => 'pending'])->saveQuietly();
+
+        // Member who has karateka profile (dojo/coach/diploma) even though registration_type was marked official
+        $hybridKarateka = User::create([
+            'name' => 'Setia Negara',
+            'email' => 'setia-negara@example.test',
+            'password' => 'password',
+            'role' => 'member',
+            'positions' => ['member'],
+            'registration_type' => 'official',
+            'province_id' => 1,
+            'city_id' => 1,
+            'dojo_id' => 1,
+            'first_coach' => 'Senpai Pelatih',
+            'belt_diploma_path' => 'belt-diplomas/setia.jpg',
+        ]);
+        $hybridKarateka->forceFill(['verification_status' => 'pending'])->saveQuietly();
 
         $regularMember = User::create([
             'name' => 'Karateka Pending',
@@ -318,15 +333,30 @@ class MemberCardVerificationGateTest extends TestCase
         ]);
         $regularMember->forceFill(['verification_status' => 'pending'])->saveQuietly();
 
-        // Official applicant card CTA must link to official-verifications.show (not verifications.show which 404s)
-        $this->actingAs($admin)->get(route('admin.members.show', $officialApplicant))
+        // Pure non-karateka official is excluded from Data Anggota and Membership Verification (handled in Verifikasi Pengurus)
+        $this->actingAs($admin)->get(route('admin.members.index'))
             ->assertOk()
-            ->assertSee(route('admin.official-verifications.show', $officialApplicant), false)
-            ->assertSee('Tinjau &amp; verifikasi pengurus', false)
-            ->assertDontSee(route('admin.verifications.show', $officialApplicant), false);
+            ->assertDontSee('Pengurus Non Karateka')
+            ->assertSee('Setia Negara')
+            ->assertSee('Karateka Pending');
+        $this->actingAs($admin)->get(route('admin.verifications.show', $pureOfficialApplicant))->assertNotFound();
+        $this->actingAs($admin)->get(route('admin.official-verifications.show', $pureOfficialApplicant))
+            ->assertRedirect(route('admin.officials.create', ['user_id' => $pureOfficialApplicant->id]));
 
-        $this->actingAs($admin)->get(route('admin.official-verifications.show', $officialApplicant))
-            ->assertRedirect(route('admin.officials.create', ['user_id' => $officialApplicant->id]));
+        // Member with karateka data (Setia Negara case) opens Verifikasi Anggota (NOT Tambah Data Pengurus / 404)
+        $this->actingAs($admin)->get(route('admin.members.show', $hybridKarateka))
+            ->assertOk()
+            ->assertSee(route('admin.verifications.show', $hybridKarateka), false)
+            ->assertSee('Tinjau &amp; verifikasi anggota', false)
+            ->assertDontSee(route('admin.official-verifications.show', $hybridKarateka), false);
+
+        $this->actingAs($admin)->get(route('admin.verifications.show', $hybridKarateka))
+            ->assertOk()
+            ->assertSee('Pemeriksaan Pendaftaran Anggota')
+            ->assertSee('Setia Negara');
+
+        $hybridKarateka->forceFill(['verification_status' => 'approved', 'is_active' => true])->saveQuietly();
+        $this->assertTrue(MemberCardData::isEligible($hybridKarateka->fresh()));
 
         // Regular member card CTA must link to verifications.show and open 200 OK
         $this->actingAs($admin)->get(route('admin.members.show', $regularMember))

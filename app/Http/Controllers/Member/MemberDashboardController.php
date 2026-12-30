@@ -18,7 +18,7 @@ class MemberDashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user()->load(['beltLevel', 'province', 'city', 'dojo']);
-        if ($user->registration_type === 'official') {
+        if ($user->isOfficialOnly()) {
             return view('member.official-registration', compact('user'));
         }
         $section = $request->route('section', 'overview');

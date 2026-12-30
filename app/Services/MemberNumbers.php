@@ -16,7 +16,7 @@ class MemberNumbers
 
     public function syncRegionPrefix(User $member, bool $onlyUnknown = false): void
     {
-        if (!in_array('member', $member->assignedRoles(), true) || $member->member_number_manual || $member->registration_type === 'official') return;
+        if (!in_array('member', $member->assignedRoles(), true) || $member->member_number_manual || $member->isOfficialOnly()) return;
         $schema = $member->getConnection()->getSchemaBuilder();
         if (!$schema->hasColumn('users', 'member_number_override')) return;
         $before = $member->member_number_override;
@@ -48,7 +48,7 @@ class MemberNumbers
 
     public function issue(User $member): void
     {
-        if ($member->registration_type === 'official') return;
+        if ($member->isOfficialOnly()) return;
         if ($member->role !== 'member' || $member->member_number_override ||
             !$member->getConnection()->getSchemaBuilder()->hasColumn('users', 'member_number_override')) return;
         $member->load(['province', 'beltLevel']);
@@ -102,7 +102,7 @@ class MemberNumbers
 
     public function confirmBlackBelt(User $member, User $actor): void
     {
-        if ($member->registration_type === 'official' || !$member->getConnection()->getSchemaBuilder()->hasColumn('users', 'member_number_override')) return;
+        if ($member->isOfficialOnly() || !$member->getConnection()->getSchemaBuilder()->hasColumn('users', 'member_number_override')) return;
         DB::transaction(function () use ($member, $actor) {
             $locked = User::whereKey($member->id)->lockForUpdate()->firstOrFail();
             if (!$locked->isBlackBelt()) return;

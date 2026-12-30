@@ -12,7 +12,7 @@ class MemberCardData
             return false;
         }
 
-        if ($user->registration_type === 'official') {
+        if ($user->isOfficialOnly()) {
             $schema = $user->getConnection()->getSchemaBuilder();
             if ($schema->hasTable('officials') && $schema->hasColumn('officials', 'user_id')) {
                 return $user->relationLoaded('official')

@@ -199,6 +199,52 @@ class User extends Authenticatable
     }
 
     // --- RELASI ---
+    public function hasKaratekaData(): bool
+    {
+        return filled($this->getAttribute('belt_level_id'))
+            || filled($this->getAttribute('requested_belt_level_id'))
+            || filled($this->getAttribute('belt_diploma_path'))
+            || filled($this->getAttribute('dojo_id'))
+            || filled($this->getAttribute('first_coach'));
+    }
+
+    public function isOfficialOnly(): bool
+    {
+        return $this->registration_type === 'official' && ! $this->hasKaratekaData();
+    }
+
+    public function scopeExcludeOfficialOnly(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        $schema = $this->getConnection()->getSchemaBuilder();
+        if (! $schema->hasColumn($this->getTable(), 'registration_type')) {
+            return $query;
+        }
+
+        $karatekaColumns = array_values(array_filter(
+            ['belt_level_id', 'requested_belt_level_id', 'belt_diploma_path', 'dojo_id', 'first_coach'],
+            fn (string $column) => $schema->hasColumn($this->getTable(), $column)
+        ));
+
+        return $query->where(function ($q) use ($karatekaColumns) {
+            $q->whereNull('registration_type')
+                ->orWhere('registration_type', '!=', 'official');
+
+            if ($karatekaColumns !== []) {
+                $q->orWhere(function ($hybrid) use ($karatekaColumns) {
+                    foreach ($karatekaColumns as $index => $column) {
+                        $method = $index === 0 ? 'where' : 'orWhere';
+                        $hybrid->$method(function ($col) use ($column) {
+                            $col->whereNotNull($column);
+                            if (in_array($column, ['belt_diploma_path', 'first_coach'], true)) {
+                                $col->where($column, '!=', '');
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     public function scopeMembers(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         $schema = $this->getConnection()->getSchemaBuilder();

@@ -30,12 +30,7 @@ class MembershipReview
     {
         // A reviewer must never see or decide their own member application,
         // even when a staff account also carries the member role.
-        $query = User::members()->whereKeyNot($actor->id);
-        // A pending non-karateka account also uses the restricted member role.
-        // Registration type determines eligibility for membership verification.
-        if ($query->getModel()->getConnection()->getSchemaBuilder()->hasColumn('users', 'registration_type')) {
-            $query->where(fn ($q) => $q->whereNull('registration_type')->orWhere('registration_type', '!=', 'official'));
-        }
+        $query = User::members()->excludeOfficialOnly()->whereKeyNot($actor->id);
         if ($actor->hasRole('verifikator_sabuk_hitam') && !$actor->hasRole(['super_admin', 'pb', 'verifikator_anggota_pb'])) {
             $black = fn ($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%hitam%']);
             if ($query->getModel()->getConnection()->getSchemaBuilder()->hasColumn('users', 'requested_belt_level_id')) {

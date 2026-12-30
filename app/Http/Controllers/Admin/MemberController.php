@@ -34,7 +34,7 @@ class MemberController extends Controller
             'province_id' => ['nullable', 'integer'], 'city_id' => ['nullable', 'integer'],
             'dojo_id' => ['nullable', 'integer'], 'belt_level_id' => ['nullable', 'integer'],
         ]);
-        $base = app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members();
+        $base = app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members()->excludeOfficialOnly();
         $query = (clone $base)->with(['province', 'city', 'dojo', 'beltLevel']);
         if (!empty($filters['search'])) {
             $term = '%' . trim($filters['search']) . '%';
@@ -66,7 +66,7 @@ class MemberController extends Controller
             ->first(fn ($candidate) => $actor->hasRole($candidate));
         abort_unless($role, 403);
         $role = ['admin_pengprov' => 'pengprov', 'admin_pengcab' => 'pengcab'][$role] ?? $role;
-        $member = app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members()
+        $member = app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members()->excludeOfficialOnly()
             ->with(['province', 'city', 'dojo', 'beltLevel'])->findOrFail($member);
 
         $cardEligible = \App\Support\MemberCardData::isEligible($member);
@@ -131,7 +131,7 @@ class MemberController extends Controller
         ]);
 
         $query = app(\App\Services\Dashboard\DashboardSummary::class)
-            ->users($actor, $role)->members()
+            ->users($actor, $role)->members()->excludeOfficialOnly()
             ->with(['province', 'city', 'dojo', 'beltLevel']);
         if (!empty($filters['search'])) {
             $term = '%' . trim($filters['search']) . '%';

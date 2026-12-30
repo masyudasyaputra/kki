@@ -7,10 +7,11 @@
     }
     $isSelfView = auth()->id() === $user->id;
     $actor = auth()->user();
+    $isOfficialOnly = $user->isOfficialOnly();
     $verificationActionUrl = null;
     $verificationActionLabel = null;
     if (! $isSelfView && $actor) {
-        if ($user->registration_type === 'official') {
+        if ($isOfficialOnly) {
             if (\App\Services\RoleAccess::reviewsOfficials($actor)
                 && app(\App\Services\OfficialReview::class)->applications($actor)->whereKey($user->id)->exists()) {
                 $verificationActionUrl = route('admin.official-verifications.show', $user);
@@ -74,7 +75,7 @@
                 <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Status Verifikasi: {{ $cardData['verification'] }}</p>
                 <h3 class="text-base font-bold text-slate-900">Akses &amp; Unduhan Kartu Anggota Terkunci</h3>
                 <p class="text-sm leading-6 text-slate-700">
-                    @if ($user->registration_type === 'official')
+                    @if ($isOfficialOnly)
                         Akun pengurus ini belum selesai diverifikasi. Setelah verifikasi keanggotaan dan penetapan pengurus disetujui, kartu anggota akan otomatis tampil dan dapat diunduh.
                     @elseif ($user->verification_status === 'revision')
                         Data keanggotaan memerlukan perbaikan sebelum dapat disetujui. Lengkapi kembali data sesuai catatan verifikator agar kartu anggota dapat diterbitkan.
