@@ -343,19 +343,39 @@ class MemberCardVerificationGateTest extends TestCase
         $this->actingAs($admin)->get(route('admin.official-verifications.show', $pureOfficialApplicant))
             ->assertRedirect(route('admin.officials.create', ['user_id' => $pureOfficialApplicant->id]));
 
-        // Member with karateka data (Setia Negara case) opens Verifikasi Anggota (NOT Tambah Data Pengurus / 404)
+        // Dual-role account (pengurus + karateka, Setia Negara case): BOTH verifications are required & separated
         $this->actingAs($admin)->get(route('admin.members.show', $hybridKarateka))
             ->assertOk()
+            ->assertSee('Verifikasi Anggota: Menunggu verifikasi')
+            ->assertSee('Verifikasi Pengurus: Menunggu penetapan')
             ->assertSee(route('admin.verifications.show', $hybridKarateka), false)
             ->assertSee('Tinjau &amp; verifikasi anggota', false)
-            ->assertDontSee(route('admin.official-verifications.show', $hybridKarateka), false);
+            ->assertSee(route('admin.official-verifications.show', $hybridKarateka), false)
+            ->assertSee('Tinjau &amp; verifikasi pengurus', false);
 
         $this->actingAs($admin)->get(route('admin.verifications.show', $hybridKarateka))
             ->assertOk()
             ->assertSee('Pemeriksaan Pendaftaran Anggota')
             ->assertSee('Setia Negara');
 
+        // Approving ONLY member verification keeps card locked until official verification is also completed
         $hybridKarateka->forceFill(['verification_status' => 'approved', 'is_active' => true])->saveQuietly();
+        $this->assertFalse(MemberCardData::isEligible($hybridKarateka->fresh()));
+        $this->actingAs($admin)->get(route('admin.members.show', $hybridKarateka))
+            ->assertOk()
+            ->assertSee('Verifikasi Anggota: Terverifikasi')
+            ->assertSee('Verifikasi Pengurus: Menunggu penetapan')
+            ->assertDontSee(route('admin.verifications.show', $hybridKarateka), false)
+            ->assertSee(route('admin.official-verifications.show', $hybridKarateka), false);
+
+        // Once BOTH member verification AND official appointment are completed, card unlocks
+        Official::query()->create([
+            'user_id' => $hybridKarateka->id,
+            'name' => $hybridKarateka->name,
+            'level' => 'provinsi',
+            'position' => 'Pengurus Provinsi',
+            'province_id' => 1,
+        ]);
         $this->assertTrue(MemberCardData::isEligible($hybridKarateka->fresh()));
 
         // Regular member card CTA must link to verifications.show and open 200 OK

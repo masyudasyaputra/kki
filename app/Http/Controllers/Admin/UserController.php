@@ -96,9 +96,17 @@ class UserController extends Controller
                 $oldPath = $official?->sk_document_path;
                 $role = match ($data['level']) { 'pusat' => 'pb', 'provinsi' => 'pengprov', default => 'pengcab' };
                 abort_if($user->id === $request->user()->id && $user->hasRole('pb') && $role !== 'pb', 422, 'Pengurus pusat tidak dapat menurunkan akses dirinya sendiri.');
+                $isOfficialOnly = $user->isOfficialOnly();
+                $hadVerificationStatus = array_key_exists('verification_status', $user->getAttributes());
+                $previousVerificationStatus = $hadVerificationStatus ? $user->verification_status : null;
+
                 $positions = array_values(array_diff($user->positions ?? [], ['pb', 'pengprov', 'pengcab', 'admin_dojo']));
                 $positions[] = $role;
-                if ($user->registration_type === 'official') $positions = [$role];
+                if ($isOfficialOnly) {
+                    $positions = [$role];
+                } elseif ($user->hasKaratekaData() && ! in_array('member', $positions, true)) {
+                    $positions[] = 'member';
+                }
                 $oldPhoto = $user->photo;
                 if ($request->hasFile('photo')) {
                     $newPhoto = $request->file('photo')->store('member-photos/'.$user->id, 'public');
@@ -110,12 +118,18 @@ class UserController extends Controller
                     'role' => $role, 'positions' => array_values(array_unique($positions)),
                     'province_id' => $data['province_id'],
                     'city_id' => $data['level'] === 'pengcab' ? $data['city_id'] : null,
-                    'dojo_id' => null, 'is_active' => true,
+                    'dojo_id' => $isOfficialOnly ? null : $user->dojo_id,
+                    'is_active' => true,
                 ]);
-                if ($user->registration_type === 'official'
-                    && array_key_exists('verification_status', $user->getAttributes())
-                    && $user->verification_status !== 'approved') {
-                    $user->forceFill(['verification_status' => 'approved'])->saveQuietly();
+                if ($hadVerificationStatus) {
+                    if ($isOfficialOnly && $user->verification_status !== 'approved') {
+                        // Pure non-karateka official only goes through official verification.
+                        $user->forceFill(['verification_status' => 'approved'])->saveQuietly();
+                    } elseif (! $isOfficialOnly && $user->verification_status !== $previousVerificationStatus) {
+                        // Dual-role official + member keeps member verification status separate:
+                        // appointing as official neither auto-approves nor revokes member verification.
+                        $user->forceFill(['verification_status' => $previousVerificationStatus])->saveQuietly();
+                    }
                 }
                 $official = Official::updateOrCreate(['user_id' => $user->id], [
                     'name' => $user->name, 'phone_number' => $data['phone_number'] ?? $user->whatsapp,

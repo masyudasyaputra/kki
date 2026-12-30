@@ -67,7 +67,7 @@ class MemberController extends Controller
         abort_unless($role, 403);
         $role = ['admin_pengprov' => 'pengprov', 'admin_pengcab' => 'pengcab'][$role] ?? $role;
         $member = app(\App\Services\Dashboard\DashboardSummary::class)->users($actor, $role)->members()->excludeOfficialOnly()
-            ->with(['province', 'city', 'dojo', 'beltLevel'])->findOrFail($member);
+            ->with(['province', 'city', 'dojo', 'beltLevel', 'official'])->findOrFail($member);
 
         $cardEligible = \App\Support\MemberCardData::isEligible($member);
         $qrPngBase64 = $cardEligible

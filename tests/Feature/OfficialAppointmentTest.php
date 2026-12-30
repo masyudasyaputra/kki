@@ -130,6 +130,38 @@ class OfficialAppointmentTest extends TestCase
         $this->get(route('admin.official-verifications.index', ['status' => 'appointed']))->assertSee('Calon Pengurus Khusus');
     }
 
+    public function test_appointing_dual_role_karateka_preserves_member_role_dojo_and_separate_member_verification(): void
+    {
+        $actor = $this->account('pb');
+        DB::table('dojos')->insert(['id' => 10, 'city_id' => 1, 'name' => 'Dojo Ranting Kemiling']);
+
+        // Dual-role user with both official registration_type and karateka data (dojo) still pending member verification
+        $dualPending = $this->account('member');
+        $dualPending->forceFill(['registration_type' => 'official', 'dojo_id' => 10, 'verification_status' => 'pending'])->saveQuietly();
+
+        $this->actingAs($actor)->post(route('admin.users.appoint', $dualPending), $this->payload())
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $dualPending->refresh();
+        $this->assertSame(10, $dualPending->dojo_id);
+        $this->assertContains('member', $dualPending->positions ?? []);
+        $this->assertSame('pending', $dualPending->verification_status);
+        $this->assertFalse(\App\Support\MemberCardData::isEligible($dualPending));
+
+        // Already-verified karateka appointed as official keeps approved member verification & dojo
+        $verifiedKarateka = $this->account('member');
+        $verifiedKarateka->forceFill(['registration_type' => 'karateka', 'dojo_id' => 10, 'verification_status' => 'approved'])->saveQuietly();
+
+        $this->actingAs($actor)->post(route('admin.users.appoint', $verifiedKarateka), $this->payload())
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $verifiedKarateka->refresh();
+        $this->assertSame(10, $verifiedKarateka->dojo_id);
+        $this->assertContains('member', $verifiedKarateka->positions ?? []);
+        $this->assertSame('approved', $verifiedKarateka->verification_status);
+        $this->assertTrue(\App\Support\MemberCardData::isEligible($verifiedKarateka));
+    }
+
     public function test_verification_pages_restrict_provincial_scope_and_member_access(): void
     {
         $actor = $this->account('pengprov'); $outside = $this->account('member', 2);

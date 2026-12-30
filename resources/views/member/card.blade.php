@@ -8,20 +8,23 @@
     $isSelfView = auth()->id() === $user->id;
     $actor = auth()->user();
     $isOfficialOnly = $user->isOfficialOnly();
-    $verificationActionUrl = null;
-    $verificationActionLabel = null;
+    $hasOfficialRecord = $user->relationLoaded('official') ? $user->official !== null : $user->official()->exists();
+    $isDualRoleApplicant = $user->registration_type === 'official' && ! $isOfficialOnly;
+    $needsOfficialVerification = $user->registration_type === 'official' && ! $hasOfficialRecord;
+    $needsMemberVerification = ! $isOfficialOnly && $user->verification_status !== 'approved';
+
+    $memberVerifyUrl = null;
+    $officialVerifyUrl = null;
     if (! $isSelfView && $actor) {
-        if ($isOfficialOnly) {
-            if (\App\Services\RoleAccess::reviewsOfficials($actor)
-                && app(\App\Services\OfficialReview::class)->applications($actor)->whereKey($user->id)->exists()) {
-                $verificationActionUrl = route('admin.official-verifications.show', $user);
-                $verificationActionLabel = 'Tinjau & verifikasi pengurus';
-            }
-        } elseif ($actor->hasRole(['pb', 'super_admin']) || $actor->hasRole(array_keys(\App\Services\MembershipReview::ROLES))) {
-            if (app(\App\Services\MembershipReview::class)->members($actor)->whereKey($user->id)->exists()) {
-                $verificationActionUrl = route('admin.verifications.show', $user);
-                $verificationActionLabel = 'Tinjau & verifikasi anggota';
-            }
+        if ($needsMemberVerification
+            && ($actor->hasRole(['pb', 'super_admin']) || $actor->hasRole(array_keys(\App\Services\MembershipReview::ROLES)))
+            && app(\App\Services\MembershipReview::class)->members($actor)->whereKey($user->id)->exists()) {
+            $memberVerifyUrl = route('admin.verifications.show', $user);
+        }
+        if ($needsOfficialVerification
+            && \App\Services\RoleAccess::reviewsOfficials($actor)
+            && app(\App\Services\OfficialReview::class)->applications($actor)->whereKey($user->id)->exists()) {
+            $officialVerifyUrl = route('admin.official-verifications.show', $user);
         }
     }
 @endphp
@@ -75,8 +78,10 @@
                 <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Status Verifikasi: {{ $cardData['verification'] }}</p>
                 <h3 class="text-base font-bold text-slate-900">Akses &amp; Unduhan Kartu Anggota Terkunci</h3>
                 <p class="text-sm leading-6 text-slate-700">
-                    @if ($isOfficialOnly)
-                        Akun pengurus ini belum selesai diverifikasi. Setelah verifikasi keanggotaan dan penetapan pengurus disetujui, kartu anggota akan otomatis tampil dan dapat diunduh.
+                    @if ($isDualRoleApplicant)
+                        Akun ini memiliki <strong>dua peran (Anggota &amp; Pengurus)</strong> sehingga kedua verifikasi harus diselesaikan secara terpisah sebelum kartu anggota dapat tampil dan diunduh.
+                    @elseif ($isOfficialOnly)
+                        Akun pengurus ini belum selesai diverifikasi. Setelah penetapan pengurus disetujui, kartu anggota akan otomatis tampil dan dapat diunduh.
                     @elseif ($user->verification_status === 'revision')
                         Data keanggotaan memerlukan perbaikan sebelum dapat disetujui. Lengkapi kembali data sesuai catatan verifikator agar kartu anggota dapat diterbitkan.
                     @elseif ($user->verification_status === 'rejected')
@@ -85,12 +90,27 @@
                         Data keanggotaan masih menunggu pemeriksaan pengurus KKI. Kartu anggota dan tombol unduh akan otomatis aktif setelah status berubah menjadi <strong>Terverifikasi</strong>.
                     @endif
                 </p>
+                @if ($isDualRoleApplicant)
+                    <div class="flex flex-wrap gap-2 pt-1 text-xs">
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold {{ $needsMemberVerification ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800' }}">
+                            Verifikasi Anggota: {{ $needsMemberVerification ? $cardData['verification'] : 'Terverifikasi' }}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold {{ $needsOfficialVerification ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800' }}">
+                            Verifikasi Pengurus: {{ $needsOfficialVerification ? 'Menunggu penetapan' : 'Sudah ditetapkan' }}
+                        </span>
+                    </div>
+                @endif
             </div>
             <div class="flex flex-wrap gap-2">
                 @if ($isSelfView)
                     <a href="{{ route('profile.edit') }}" class="btn btn-primary">Periksa &amp; lengkapi profil</a>
-                @elseif ($verificationActionUrl)
-                    <a href="{{ $verificationActionUrl }}" class="btn btn-primary">{{ $verificationActionLabel }}</a>
+                @else
+                    @if ($memberVerifyUrl)
+                        <a href="{{ $memberVerifyUrl }}" class="btn btn-primary">Tinjau &amp; verifikasi anggota</a>
+                    @endif
+                    @if ($officialVerifyUrl)
+                        <a href="{{ $officialVerifyUrl }}" class="btn {{ $memberVerifyUrl ? 'btn-secondary' : 'btn-primary' }}">Tinjau &amp; verifikasi pengurus</a>
+                    @endif
                 @endif
             </div>
         </div>
