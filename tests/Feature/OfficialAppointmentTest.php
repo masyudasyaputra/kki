@@ -124,6 +124,8 @@ class OfficialAppointmentTest extends TestCase
         $this->get(route('admin.officials.create', ['user_id' => $user->id]))->assertOk()->assertSee('Calon Pengurus Khusus')->assertSee('Simpan &amp; Tetapkan Pengurus', false);
         $this->post(route('admin.users.appoint', $user), $this->payload(['return_to' => 'official-verifications']))
             ->assertRedirect(route('admin.official-verifications.show', $user));
+        $this->assertSame('approved', $user->fresh()->verification_status);
+        $this->assertTrue(\App\Support\MemberCardData::isEligible($user->fresh()));
         $this->get(route('admin.official-verifications.index'))->assertDontSee('Calon Pengurus Khusus');
         $this->get(route('admin.official-verifications.index', ['status' => 'appointed']))->assertSee('Calon Pengurus Khusus');
     }

@@ -112,6 +112,11 @@ class UserController extends Controller
                     'city_id' => $data['level'] === 'pengcab' ? $data['city_id'] : null,
                     'dojo_id' => null, 'is_active' => true,
                 ]);
+                if ($user->registration_type === 'official'
+                    && array_key_exists('verification_status', $user->getAttributes())
+                    && $user->verification_status !== 'approved') {
+                    $user->forceFill(['verification_status' => 'approved'])->saveQuietly();
+                }
                 $official = Official::updateOrCreate(['user_id' => $user->id], [
                     'name' => $user->name, 'phone_number' => $data['phone_number'] ?? $user->whatsapp,
                     'position' => $data['position'], 'level' => $data['level'],

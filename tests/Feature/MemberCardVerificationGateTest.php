@@ -276,4 +276,82 @@ class MemberCardVerificationGateTest extends TestCase
             ->assertSee('Unduh Sisi depan (PNG)')
             ->assertSee('Unduh Sisi belakang (PNG)');
     }
+
+    public function test_admin_member_card_verification_cta_routes_officials_and_members_without_404(): void
+    {
+        $admin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'super-admin@example.test',
+            'password' => 'password',
+            'role' => 'super_admin',
+            'positions' => ['super_admin'],
+            'roles' => [],
+            'is_active' => true,
+        ]);
+        $admin->forceFill(['email_verified_at' => now()])->saveQuietly();
+
+        $officialApplicant = User::create([
+            'name' => 'Setia Negara',
+            'email' => 'setia-negara@example.test',
+            'password' => 'password',
+            'role' => 'member',
+            'positions' => ['member'],
+            'registration_type' => 'official',
+            'requested_position' => 'Ketua Pengprov',
+            'province_id' => 1,
+            'city_id' => 1,
+            'belt_level_id' => 1,
+        ]);
+        $officialApplicant->forceFill(['verification_status' => 'pending'])->saveQuietly();
+
+        $regularMember = User::create([
+            'name' => 'Karateka Pending',
+            'email' => 'karateka-pending@example.test',
+            'password' => 'password',
+            'role' => 'member',
+            'positions' => ['member'],
+            'registration_type' => 'karateka',
+            'province_id' => 1,
+            'city_id' => 1,
+            'dojo_id' => 1,
+            'belt_level_id' => 1,
+        ]);
+        $regularMember->forceFill(['verification_status' => 'pending'])->saveQuietly();
+
+        // Official applicant card CTA must link to official-verifications.show (not verifications.show which 404s)
+        $this->actingAs($admin)->get(route('admin.members.show', $officialApplicant))
+            ->assertOk()
+            ->assertSee(route('admin.official-verifications.show', $officialApplicant), false)
+            ->assertSee('Tinjau &amp; verifikasi pengurus', false)
+            ->assertDontSee(route('admin.verifications.show', $officialApplicant), false);
+
+        $this->actingAs($admin)->get(route('admin.official-verifications.show', $officialApplicant))
+            ->assertRedirect(route('admin.officials.create', ['user_id' => $officialApplicant->id]));
+
+        // Regular member card CTA must link to verifications.show and open 200 OK
+        $this->actingAs($admin)->get(route('admin.members.show', $regularMember))
+            ->assertOk()
+            ->assertSee(route('admin.verifications.show', $regularMember), false)
+            ->assertSee('Tinjau &amp; verifikasi anggota', false);
+
+        $this->actingAs($admin)->get(route('admin.verifications.show', $regularMember))
+            ->assertOk();
+
+        // Regional verifikator viewing a black belt member outside their verification scope must not see a broken CTA
+        $regionalReviewer = User::create([
+            'name' => 'Verifikator Provinsi',
+            'email' => 'verif-prov@example.test',
+            'password' => 'password',
+            'role' => 'pengprov',
+            'positions' => ['pengprov'],
+            'roles' => ['verifikator_pengprov'],
+            'province_id' => 1,
+            'is_active' => true,
+        ]);
+        $regionalReviewer->forceFill(['email_verified_at' => now()])->saveQuietly();
+
+        $this->actingAs($regionalReviewer)->get(route('admin.members.show', $regularMember))
+            ->assertOk()
+            ->assertDontSee(route('admin.verifications.show', $regularMember), false);
+    }
 }

@@ -7,7 +7,22 @@
     }
     $isSelfView = auth()->id() === $user->id;
     $actor = auth()->user();
-    $canVerifyThisMember = ! $isSelfView && $actor && ($actor->hasRole(['pb', 'super_admin']) || $actor->hasRole(array_keys(\App\Services\MembershipReview::ROLES)));
+    $verificationActionUrl = null;
+    $verificationActionLabel = null;
+    if (! $isSelfView && $actor) {
+        if ($user->registration_type === 'official') {
+            if (\App\Services\RoleAccess::reviewsOfficials($actor)
+                && app(\App\Services\OfficialReview::class)->applications($actor)->whereKey($user->id)->exists()) {
+                $verificationActionUrl = route('admin.official-verifications.show', $user);
+                $verificationActionLabel = 'Tinjau & verifikasi pengurus';
+            }
+        } elseif ($actor->hasRole(['pb', 'super_admin']) || $actor->hasRole(array_keys(\App\Services\MembershipReview::ROLES))) {
+            if (app(\App\Services\MembershipReview::class)->members($actor)->whereKey($user->id)->exists()) {
+                $verificationActionUrl = route('admin.verifications.show', $user);
+                $verificationActionLabel = 'Tinjau & verifikasi anggota';
+            }
+        }
+    }
 @endphp
 @if ($cardEligible)
 <div class="membership-studio" data-card="{{ json_encode($cardData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) }}" x-data="{
@@ -73,8 +88,8 @@
             <div class="flex flex-wrap gap-2">
                 @if ($isSelfView)
                     <a href="{{ route('profile.edit') }}" class="btn btn-primary">Periksa &amp; lengkapi profil</a>
-                @elseif ($canVerifyThisMember)
-                    <a href="{{ route('admin.verifications.show', $user) }}" class="btn btn-primary">Tinjau &amp; verifikasi anggota</a>
+                @elseif ($verificationActionUrl)
+                    <a href="{{ $verificationActionUrl }}" class="btn btn-primary">{{ $verificationActionLabel }}</a>
                 @endif
             </div>
         </div>
