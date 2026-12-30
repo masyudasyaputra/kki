@@ -126,6 +126,9 @@ class PublicGoogleAuthTest extends TestCase
 
     public function test_landing_page_already_contains_all_auth_forms(): void
     {
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('verification_status')->default('pending');
+        });
         Schema::table('dojos', function (Blueprint $table) {
             $table->boolean('is_active')->default(true);
             $table->date('sk_expiry_date')->nullable();
@@ -135,9 +138,11 @@ class PublicGoogleAuthTest extends TestCase
             $table->date('execution_date');
             $table->string('status');
         });
+        (require database_path('migrations/2026_12_21_000001_create_events_module_tables.php'))->up();
         $this->get('/')->assertOk()
             ->assertSee('data-auth-form="login"', false)->assertSee('data-auth-form="register"', false)
             ->assertSee('data-auth-form="forgot-password"', false)->assertSee('name="password_confirmation"', false)
+            ->assertSee('name="photo"', false)
             ->assertSee('name="login"', false)->assertDontSee('<iframe', false)->assertDontSee('Memuat formulir');
     }
 

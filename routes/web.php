@@ -316,6 +316,12 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccessControl::class
                 ->name('payments.ujian.create');
         });
 
+        Route::middleware(['role:pb,super_admin,pengprov,admin_pengprov,pengcab,admin_pengcab,admin_dojo'])->group(function () {
+            Route::get('/dojos', [DojoController::class, 'index'])->name('dojos.index');
+            Route::get('/dojos/{dojo}/edit', [DojoController::class, 'edit'])->whereNumber('dojo')->name('dojos.edit');
+            Route::match(['put', 'patch'], '/dojos/{dojo}', [DojoController::class, 'update'])->whereNumber('dojo')->name('dojos.update');
+        });
+
         Route::resource('officials', OfficialController::class)->middleware('role:pb,super_admin,pengprov,pengcab,admin_pengprov,admin_pengcab,verifikator_pengurus_pusat,verifikator_pengurus_provinsi,verifikator_pengurus_pengcab');
 
         /**
@@ -323,7 +329,9 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccessControl::class
          */
         Route::middleware(['role:pb,super_admin,pengprov,pengcab,admin_pengprov,admin_pengcab'])->group(function () {
 
-            Route::resource('dojos', DojoController::class);
+            Route::get('/dojos/create', [DojoController::class, 'create'])->name('dojos.create');
+            Route::post('/dojos', [DojoController::class, 'store'])->name('dojos.store');
+            Route::delete('/dojos/{dojo}', [DojoController::class, 'destroy'])->whereNumber('dojo')->name('dojos.destroy');
 
             Route::resource('exams', ExamController::class)->except(['index', 'show']);
 

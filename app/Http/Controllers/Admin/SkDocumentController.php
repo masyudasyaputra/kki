@@ -59,7 +59,7 @@ class SkDocumentController extends Controller
         $allowed = RoleAccess::archives($actor)
             || ($actor->hasRole(['pengprov', 'admin_pengprov']) && (int) $actor->province_id === (int) $dojo->city?->province_id)
             || ($actor->hasRole(['pengcab', 'admin_pengcab']) && (int) $actor->city_id === (int) $dojo->city_id)
-            || ($actor->hasRole('admin_dojo') && (int) $actor->dojo_id === (int) $dojo->id);
+            || ($actor->hasRole('admin_dojo') && in_array((int) $dojo->id, $actor->managedDojoIds(), true));
         abort_unless($allowed, 403);
 
         return $dojo->sk_document_path;

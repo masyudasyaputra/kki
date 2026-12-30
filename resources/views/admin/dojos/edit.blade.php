@@ -1,3 +1,7 @@
+@php
+    $isDojoManagerOnly = $isDojoManagerOnly ?? false;
+    $canEditRegion = $canEditRegion ?? (auth()->user()->role !== 'pengcab' && ! $isDojoManagerOnly);
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between gap-3">
@@ -14,6 +18,12 @@
 
     <div class="py-6 sm:py-8">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            @if ($isDojoManagerOnly)
+                <div class="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                    Anda dapat memperbarui identitas dojo, kontak, alamat latihan, serta data pelatih manual. Legalitas SK dan wilayah dojo tetap dikelola oleh Pengcab / Pengprov / PB.
+                </div>
+            @endif
 
             {{-- Pesan Error Validasi --}}
             @if ($errors->any())
@@ -68,19 +78,62 @@
                                     required>
                             </div>
 
-                            <div class="md:col-span-2"><div class="mb-4"><x-dojo-sensei-select :dojo="$dojo" :users="$senseiUsers" /></div>
+                            <div class="md:col-span-2">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Nama Sensei / Kepala Pelatih
+                                    Nomor Kontak / Telepon Dojo
                                 </label>
-                                <input type="text" name="sensei_name" value="{{ old('sensei_name', $dojo->sensei_name) }}"
-                                    class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
-                            </div><div>
-    <label for="sensei_photo" class="block text-xs font-semibold text-slate-700 mb-1.5">Foto pelatih</label>
-    @if(isset($dojo) && $dojo->sensei_photo_path)<img src="{{ asset('storage/'.$dojo->sensei_photo_path) }}" alt="Foto pelatih saat ini" width="60" height="72" class="mb-2 rounded-lg object-cover">@endif
-    <input id="sensei_photo" name="sensei_photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
-    <p class="mt-2 text-xs text-slate-500">JPG, PNG, atau WebP, maksimal 2 MB. Foto ditampilkan pada direktori publik.</p>
-    <x-input-error :messages="$errors->get('sensei_photo')" class="mt-2" />
-</div>
+                                <input type="text" name="phone_number" value="{{ old('phone_number', $dojo->phone_number) }}"
+                                    class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all"
+                                    placeholder="0812xxxxxxxx">
+                            </div>
+
+                            @if (! $isDojoManagerOnly)
+                                <div class="md:col-span-2"><div class="mb-4"><x-dojo-sensei-select :dojo="$dojo" :users="$senseiUsers" /></div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Nama Sensei / Kepala Pelatih
+                                    </label>
+                                    <input type="text" name="sensei_name" value="{{ old('sensei_name', $dojo->sensei_name) }}"
+                                        class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
+                                </div>
+                                <div>
+                                    <label for="sensei_photo" class="block text-xs font-semibold text-slate-700 mb-1.5">Foto pelatih</label>
+                                    @if(isset($dojo) && $dojo->sensei_photo_path)<img src="{{ asset('storage/'.$dojo->sensei_photo_path) }}" alt="Foto pelatih saat ini" width="60" height="72" class="mb-2 rounded-lg object-cover">@endif
+                                    <input id="sensei_photo" name="sensei_photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                                    <p class="mt-2 text-xs text-slate-500">JPG, PNG, atau WebP, maksimal 2 MB. Foto ditampilkan pada direktori publik.</p>
+                                    <x-input-error :messages="$errors->get('sensei_photo')" class="mt-2" />
+                                </div>
+                            @elseif ($dojo->sensei_user_id)
+                                <div class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                    <p class="text-xs font-semibold text-slate-700">Kepala Pelatih / Sensei Terhubung</p>
+                                    <div class="mt-3 flex items-center gap-3.5">
+                                        @if ($dojo->sensei_photo_url)
+                                            <img src="{{ $dojo->sensei_photo_url }}" alt="Foto {{ $dojo->sensei_name }}" class="h-14 w-12 shrink-0 rounded-lg border border-slate-200 object-cover">
+                                        @endif
+                                        <div class="min-w-0 text-xs text-slate-600">
+                                            <p class="font-bold text-slate-900">{{ $dojo->sensei_name ?: 'Belum ditetapkan' }}</p>
+                                            <p class="mt-0.5">Nama dan foto pelatih mengikuti akun pengguna yang terhubung.</p>
+                                            @if ((int) $dojo->sensei_user_id === (int) auth()->id())
+                                                <a href="{{ route('profile.edit') }}" class="mt-1.5 inline-block font-semibold text-[#762137] underline">Perbarui nama &amp; foto di Profil Saya</a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Nama Sensei / Kepala Pelatih
+                                    </label>
+                                    <input type="text" name="sensei_name" value="{{ old('sensei_name', $dojo->sensei_name) }}"
+                                        class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label for="sensei_photo" class="block text-xs font-semibold text-slate-700 mb-1.5">Foto pelatih</label>
+                                    @if(isset($dojo) && $dojo->sensei_photo_path)<img src="{{ asset('storage/'.$dojo->sensei_photo_path) }}" alt="Foto pelatih saat ini" width="60" height="72" class="mb-2 rounded-lg object-cover">@endif
+                                    <input id="sensei_photo" name="sensei_photo" type="file" accept="image/jpeg,image/png,image/webp" class="w-full text-sm">
+                                    <p class="mt-2 text-xs text-slate-500">JPG, PNG, atau WebP, maksimal 2 MB. Foto ditampilkan pada direktori publik.</p>
+                                    <x-input-error :messages="$errors->get('sensei_photo')" class="mt-2" />
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -91,28 +144,49 @@
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Legalitas & Masa Berlaku SK</h3>
                         </div>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Nomor SK Resmi
-                                </label>
-                                <input type="text" name="sk_number" value="{{ old('sk_number', $dojo->sk_number) }}"
-                                    class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
+                        @if ($isDojoManagerOnly)
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200/80">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase">Nomor SK Resmi</span>
+                                    <p class="text-xs font-bold text-slate-800 mt-0.5">{{ $dojo->sk_number ?: 'Belum terbit' }}</p>
+                                </div>
+                                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200/80">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase">Tanggal Berakhir SK</span>
+                                    <p class="text-xs font-bold text-slate-800 mt-0.5">
+                                        {{ $dojo->sk_expiry_date ? \Carbon\Carbon::parse($dojo->sk_expiry_date)->format('d/m/Y') : '-' }}
+                                    </p>
+                                </div>
                             </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                    Tanggal Berakhir SK <span class="text-red-500">*</span>
-                                </label>
-                                <input type="date" name="sk_expiry_date" value="{{ old('sk_expiry_date', $dojo->sk_expiry_date) }}"
-                                    class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all"
-                                    required>
-                                <p class="mt-1.5 text-[11px] text-slate-400 italic">
-                                    * Dojo otomatis non-aktif jika melewati tanggal berakhir ini.
+                            @if ($dojo->sk_document_path)
+                                <p class="text-xs text-slate-600">
+                                    <a href="{{ route('admin.sk-documents.show', ['entity' => 'dojo', 'id' => $dojo->id]) }}" target="_blank" rel="noopener" class="font-semibold text-[#762137] underline">Lihat dokumen SK Dojo tersimpan</a>
                                 </p>
+                            @endif
+                            <p class="text-[11px] text-slate-500">Pembaruan Nomor SK, masa berlaku, dan dokumen SK dikelola oleh Pengcab / Pengprov / PB.</p>
+                        @else
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Nomor SK Resmi
+                                    </label>
+                                    <input type="text" name="sk_number" value="{{ old('sk_number', $dojo->sk_number) }}"
+                                        class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                                        Tanggal Berakhir SK <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="date" name="sk_expiry_date" value="{{ old('sk_expiry_date', $dojo->sk_expiry_date) }}"
+                                        class="w-full h-10 px-3.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 shadow-sm transition-all"
+                                        required>
+                                    <p class="mt-1.5 text-[11px] text-slate-400 italic">
+                                        * Dojo otomatis non-aktif jika melewati tanggal berakhir ini.
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                        <x-sk-document-upload entity="dojo" :record="$dojo" label="Unggah / ganti dokumen SK Dojo" />
+                            <x-sk-document-upload entity="dojo" :record="$dojo" label="Unggah / ganti dokumen SK Dojo" />
+                        @endif
                     </div>
 
                     {{-- Section 3: Wilayah --}}
@@ -122,21 +196,21 @@
                             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">Lokasi & Wilayah</h3>
                         </div>
 
-                        @if (auth()->user()->role === 'pengcab')
-                            <input type="hidden" name="province_id" value="{{ $dojo->province_id ?? auth()->user()->province_id }}">
+                        @if (! $canEditRegion)
+                            <input type="hidden" name="province_id" value="{{ $dojo->province_id ?? $dojo->city?->province_id ?? auth()->user()->province_id }}">
                             <input type="hidden" name="city_id" value="{{ $dojo->city_id ?? auth()->user()->city_id }}">
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2">
                                 <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200/80">
                                     <span class="text-[10px] font-semibold text-slate-400 uppercase">Provinsi</span>
                                     <p class="text-xs font-bold text-slate-800 mt-0.5">
-                                        {{ $dojo->province->name ?? auth()->user()->province->name }}
+                                        {{ $dojo->province?->name ?? $dojo->city?->province?->name ?? auth()->user()->province?->name ?? '-' }}
                                     </p>
                                 </div>
                                 <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200/80">
                                     <span class="text-[10px] font-semibold text-slate-400 uppercase">Kota/Cabang</span>
                                     <p class="text-xs font-bold text-slate-800 mt-0.5">
-                                        {{ $dojo->city->name ?? auth()->user()->city->name }}
+                                        {{ $dojo->city?->name ?? auth()->user()->city?->name ?? '-' }}
                                     </p>
                                 </div>
                             </div>
@@ -199,9 +273,9 @@
         </div>
     </div>
 
-    @if (auth()->user()->role !== 'pengcab')
+    @if ($canEditRegion)
         <script>
-            document.getElementById('province_id').addEventListener('change', function() {
+            document.getElementById('province_id')?.addEventListener('change', function() {
                 const provinceId = this.value;
                 const citySelect = document.getElementById('city_id');
                 citySelect.innerHTML = '<option value="">Memuat data...</option>';

@@ -5,7 +5,7 @@
     $navItems = $isDojoCoach
         ? [
             ['member.dashboard', 'dashboard', 'Beranda', ['member.dashboard']],
-            ['admin.members.index', 'people', 'Dojo', ['admin.members.*']],
+            ['admin.members.index', 'people', 'Dojo', ['admin.members.*', 'admin.dojos.*']],
             ['member.exams', 'exam', 'Ujian', ['member.exams']],
         ]
         : [

@@ -13,21 +13,74 @@ use Illuminate\Support\Facades\Storage;
 
 class DojoController extends Controller
 {
+    private function isNationalAdmin(User $user): bool
+    {
+        return $user->hasRole(['pb', 'super_admin']);
+    }
+
+    private function isStructuralManager(User $user): bool
+    {
+        return $user->hasRole(['pb', 'super_admin', 'pengprov', 'admin_pengprov', 'pengcab', 'admin_pengcab']);
+    }
+
+    private function isDojoManagerOnly(User $user): bool
+    {
+        return ! $this->isStructuralManager($user) && ($user->hasRole('admin_dojo') || $user->isDojoCoach());
+    }
+
+    private function authorizeDojo(User $user, Dojo $dojo): void
+    {
+        if ($this->isNationalAdmin($user)) {
+            return;
+        }
+        if ($user->hasRole(['pengprov', 'admin_pengprov'])) {
+            $dojoProvinceId = $dojo->province_id ?? $dojo->city?->province_id;
+            abort_unless($user->province_id && (int) $dojoProvinceId === (int) $user->province_id, 403, 'Anda tidak memiliki akses ke data dojo ini.');
+
+            return;
+        }
+        if ($user->hasRole(['pengcab', 'admin_pengcab'])) {
+            abort_unless($user->city_id && (int) $dojo->city_id === (int) $user->city_id, 403, 'Anda tidak memiliki akses ke data dojo ini.');
+
+            return;
+        }
+        if ($this->isDojoManagerOnly($user)) {
+            abort_unless(in_array((int) $dojo->id, $user->managedDojoIds(), true), 403, 'Anda tidak memiliki akses ke data dojo ini.');
+
+            return;
+        }
+
+        abort(403, 'Anda tidak memiliki akses ke data dojo ini.');
+    }
+
     public function index(Request $request)
     {
         $user = auth()->user();
+        $canManageStructure = $this->isStructuralManager($user);
+        $isDojoManagerOnly = $this->isDojoManagerOnly($user);
 
         // Load relasi wilayah dan hitung member dari tabel users
-        $query = Dojo::with(['city.province', 'sensei'])->withCount('members');
+        $query = Dojo::with(['city.province', 'province', 'sensei'])->withCount('members');
 
         // --- 1. PROTEKSI ROLE & WILAYAH (WAJIB) ---
         // Ini memastikan data di luar wilayah akun login tidak akan pernah terbuka
-        if ($user->role === 'pengprov') {
+        if ($this->isNationalAdmin($user)) {
+            // Cakupan nasional
+        } elseif ($user->hasRole(['pengprov', 'admin_pengprov'])) {
             $query->whereHas('city', function ($q) use ($user) {
-                $q->where('province_id', $user->province_id);
+                $q->where('province_id', $user->province_id ?: -1);
             });
-        } elseif ($user->role === 'pengcab') {
-            $query->where('city_id', $user->city_id);
+        } elseif ($user->hasRole(['pengcab', 'admin_pengcab'])) {
+            $query->where('city_id', $user->city_id ?: -1);
+        } elseif ($isDojoManagerOnly) {
+            $managedDojoIds = $user->managedDojoIds();
+            if ($managedDojoIds !== []) {
+                $query->whereIn('id', $managedDojoIds);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        } else {
+            abort(403, 'Anda tidak memiliki akses ke data dojo.');
         }
 
         // --- 2. LOGIKA FILTER (Berjalan di dalam batasan Role) ---
@@ -36,13 +89,13 @@ class DojoController extends Controller
             $query->where('name', 'like', '%' . $request->search . '%');
         }
 
-        // Filter Kota (Hanya untuk Admin & Pengprov)
-        if ($request->filled('city_id') && $user->role !== 'pengcab') {
+        // Filter Kota (Hanya untuk Admin Pusat & Pengprov)
+        if ($request->filled('city_id') && ($this->isNationalAdmin($user) || $user->hasRole(['pengprov', 'admin_pengprov']))) {
             $query->where('city_id', $request->city_id);
         }
 
         // Filter Provinsi (Hanya untuk Admin Pusat)
-        if ($request->filled('province_id') && $user->role === 'admin') {
+        if ($request->filled('province_id') && $this->isNationalAdmin($user)) {
             $query->whereHas('city', function ($q) use ($request) {
                 $q->where('province_id', $request->province_id);
             });
@@ -58,14 +111,14 @@ class DojoController extends Controller
 
         // --- 3. PENGAMBILAN DATA DROPDOWN FILTER ---
         // Kita batasi pilihan dropdown agar sesuai wilayah login
-        if (in_array($user->role, ['admin', 'pb'])) {
-            $provinces = Province::all();
+        if ($this->isNationalAdmin($user)) {
+            $provinces = Province::orderBy('name')->get();
             $cities = $request->filled('province_id')
-                ? City::where('province_id', $request->province_id)->get()
+                ? City::where('province_id', $request->province_id)->orderBy('name')->get()
                 : City::orderBy('name')->get();
-        } elseif ($user->role === 'pengprov') {
+        } elseif ($user->hasRole(['pengprov', 'admin_pengprov'])) {
             $provinces = Province::where('id', $user->province_id)->get();
-            $cities = City::where('province_id', $user->province_id)->get();
+            $cities = City::where('province_id', $user->province_id)->orderBy('name')->get();
         } else {
             $provinces = collect();
             $cities = collect();
@@ -83,7 +136,7 @@ class DojoController extends Controller
         ]);
         $dojos = \App\Support\PageSize::paginate($dojoQuery, $request, 10);
 
-        return view('admin.dojos.index', compact('dojos', 'warningDojos', 'provinces', 'cities'));
+        return view('admin.dojos.index', compact('dojos', 'warningDojos', 'provinces', 'cities', 'canManageStructure', 'isDojoManagerOnly'));
     }
 
     public function create()
@@ -139,19 +192,78 @@ class DojoController extends Controller
 
     public function edit(Dojo $dojo)
     {
-        // Proteksi akses: Jika pengcab, tidak boleh edit dojo luar kota dia
-        if (auth()->user()->role === 'pengcab' && $dojo->city_id !== auth()->user()->city_id) {
-            abort(403, 'Anda tidak memiliki akses ke data dojo ini.');
-        }
+        $user = auth()->user();
+        $dojo->loadMissing(['city.province', 'province', 'sensei']);
+        $this->authorizeDojo($user, $dojo);
 
-        $provinces = Province::all();
-        $cities = City::where('province_id', $dojo->city->province_id)->get();
+        $isDojoManagerOnly = $this->isDojoManagerOnly($user);
+        $canManageStructure = $this->isStructuralManager($user);
+        $canEditRegion = $this->isNationalAdmin($user) || $user->hasRole(['pengprov', 'admin_pengprov']);
+        $provinceId = $dojo->province_id ?? $dojo->city?->province_id;
 
-        return view('admin.dojos.edit', compact('dojo', 'provinces', 'cities') + ['senseiUsers' => User::orderBy('name')->get(['id', 'name'])]);
+        $provinces = $canEditRegion
+            ? ($this->isNationalAdmin($user) ? Province::orderBy('name')->get() : Province::where('id', $user->province_id)->orderBy('name')->get())
+            : collect();
+        $cities = ($canEditRegion && $provinceId)
+            ? City::where('province_id', $provinceId)->orderBy('name')->get()
+            : collect();
+        $senseiUsers = $canManageStructure
+            ? User::orderBy('name')->get(['id', 'name'])
+            : collect();
+
+        return view('admin.dojos.edit', compact(
+            'dojo',
+            'provinces',
+            'cities',
+            'senseiUsers',
+            'isDojoManagerOnly',
+            'canManageStructure',
+            'canEditRegion'
+        ));
     }
 
     public function update(Request $request, Dojo $dojo)
     {
+        $actor = $request->user() ?? auth()->user();
+        if ($actor) {
+            $dojo->loadMissing('city');
+            $this->authorizeDojo($actor, $dojo);
+        }
+
+        if ($actor && $this->isDojoManagerOnly($actor)) {
+            $validated = $request->validate([
+                'name' => 'required|string|max:255',
+                'address' => 'required|string|max:2000',
+                'phone_number' => 'nullable|string|max:30',
+                'sensei_name' => 'nullable|string|max:255',
+                'sensei_photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:max_width=6000,max_height=6000',
+            ]);
+
+            $updateData = [
+                'name' => $validated['name'],
+                'address' => $validated['address'],
+                'phone_number' => $validated['phone_number'] ?? null,
+            ];
+
+            $oldPhoto = $dojo->sensei_photo_path;
+            $newPhoto = null;
+            if (! $dojo->sensei_user_id) {
+                $updateData['sensei_name'] = $validated['sensei_name'] ?? null;
+                if ($request->hasFile('sensei_photo')) {
+                    $newPhoto = $request->file('sensei_photo')->store('coach-photos', 'public');
+                    $updateData['sensei_photo_path'] = $newPhoto;
+                }
+            }
+
+            $dojo->update($updateData);
+            if ($newPhoto && $oldPhoto) {
+                Storage::disk('public')->delete($oldPhoto);
+            }
+
+            return redirect()->route('admin.dojos.index')
+                ->with('success', 'Data Dojo berhasil diperbarui!');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'address' => 'required|string',
@@ -166,8 +278,14 @@ class DojoController extends Controller
             'city_id' => 'required',
         ]);
 
+        if ($actor && $actor->hasRole(['pengcab', 'admin_pengcab']) && ! $this->isNationalAdmin($actor) && ! $actor->hasRole(['pengprov', 'admin_pengprov'])) {
+            $validated['province_id'] = $dojo->province_id ?? $actor->province_id;
+            $validated['city_id'] = $dojo->city_id ?? $actor->city_id;
+        }
+
         // OTOMATIS: Update status aktif berdasarkan tanggal baru
         $validated['is_active'] = Carbon::parse($request->sk_expiry_date)->isFuture();
+        $oldPhoto = $dojo->sensei_photo_path;
         if ($request->hasFile('sensei_photo')) {
             $validated['sensei_photo_path'] = $request->file('sensei_photo')->store('coach-photos', 'public');
         }
@@ -182,6 +300,7 @@ class DojoController extends Controller
             $validated['sensei_name'] = User::findOrFail($validated['sensei_user_id'])->name;
         }
         $dojo->update($validated);
+        if (!empty($validated['sensei_photo_path']) && $oldPhoto) Storage::disk('public')->delete($oldPhoto);
         if (!empty($validated['sk_document_path']) && $oldDocument) Storage::disk('local')->delete($oldDocument);
 
         return redirect()->route('admin.dojos.index')
@@ -190,6 +309,9 @@ class DojoController extends Controller
 
     public function destroy(Dojo $dojo)
     {
+        $dojo->loadMissing('city');
+        $this->authorizeDojo(auth()->user(), $dojo);
+
         try {
             $name = $dojo->name;
             $dojo->delete();

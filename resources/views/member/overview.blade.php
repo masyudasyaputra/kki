@@ -47,8 +47,9 @@
                         <a href="{{ route('member.'.$target) }}"><span class="kd-action-icon"><x-sidebar-icon :name="$icon" /></span><span>{{ $label }}</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
                     @endforeach
                     @if ($user->hasRole('admin_dojo'))
+                        <a href="{{ route('admin.dojos.index') }}"><span class="kd-action-icon"><x-sidebar-icon name="building" /></span><span>Data dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
                         <a href="{{ route('admin.members.index') }}"><span class="kd-action-icon"><x-sidebar-icon name="people" /></span><span>Anggota dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
-                        <a href="{{ route('admin.members.create') }}"><span class="kd-action-icon"><x-sidebar-icon name="building" /></span><span>Tambah anggota dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
+                        <a href="{{ route('admin.members.create') }}"><span class="kd-action-icon"><x-sidebar-icon name="membership" /></span><span>Tambah anggota dojo</span><span class="kd-action-arrow" aria-hidden="true"><x-solid-arrow direction="up-right" /></span></a>
                     @endif
                 </div>
             </section>
@@ -62,8 +63,9 @@
                     <div>
                         <p class="kd-kicker">PELATIH / PENGELOLA DOJO</p>
                         <h2>{{ $managedDojos->pluck('name')->join(', ') }}</h2>
-                        <p>Anda ditugaskan sebagai pelatih/pengelola dojo. Anda dapat melihat daftar anggota serta menambahkan anggota baru untuk dojo binaan Anda.</p>
+                        <p>Anda ditugaskan sebagai pelatih/pengelola dojo. Anda dapat memperbarui data dojo, melihat daftar anggota, serta menambahkan anggota baru untuk dojo binaan Anda.</p>
                         <div class="mt-2 flex flex-wrap gap-4">
+                            <a href="{{ $managedDojos->count() === 1 ? route('admin.dojos.edit', $managedDojos->first()) : route('admin.dojos.index') }}">Edit data dojo <span aria-hidden="true"><x-solid-arrow /></span></a>
                             <a href="{{ route('admin.members.create') }}">Tambah anggota dojo <span aria-hidden="true"><x-solid-arrow /></span></a>
                             <a href="{{ route('admin.members.index') }}">Kelola anggota dojo <span aria-hidden="true"><x-solid-arrow /></span></a>
                         </div>

@@ -69,6 +69,7 @@
 
         @if ($isDojoManagerOnly)
             <p class="sidebar-section-label">Kelola Dojo</p>
+            <a href="{{ route('admin.dojos.index') }}" class="sidebar-link {{ $activeDojos ? 'is-active' : '' }}" @if($activeDojos) aria-current="page" @endif><x-sidebar-icon name="building" /><span>Data Dojo</span></a>
             <a href="{{ route('admin.members.index') }}" class="sidebar-link {{ request()->routeIs('admin.members.index', 'admin.members.show') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.index', 'admin.members.show')) aria-current="page" @endif><x-sidebar-icon name="people" /><span>Anggota Dojo</span></a>
             <a href="{{ route('admin.members.create') }}" class="sidebar-link {{ request()->routeIs('admin.members.create', 'admin.members.review') ? 'is-active' : '' }}" @if(request()->routeIs('admin.members.create', 'admin.members.review')) aria-current="page" @endif><x-sidebar-icon name="membership" /><span>Tambah Anggota Dojo</span></a>
             <a href="{{ route('admin.exams.index') }}" class="sidebar-link {{ $activeExams && !$activeExamFees ? 'is-active' : '' }}" @if($activeExams && !$activeExamFees) aria-current="page" @endif><x-sidebar-icon name="exam" /><span>Ujian Dojo</span></a>

@@ -1,14 +1,20 @@
+@php
+    $canManageStructure = $canManageStructure ?? true;
+    $isDojoManagerOnly = $isDojoManagerOnly ?? false;
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center gap-3">
             <div>
                 <h1 class="page-title">
-                    {{ __('Manajemen') }} <span class="text-red-600">Dojo</span>
+                    {{ $isDojoManagerOnly ? 'Data' : __('Manajemen') }} <span class="text-red-600">Dojo</span>
                 </h1>
                 <p class="page-subtitle">
-                    @if (auth()->user()->role === 'pengprov')
+                    @if ($isDojoManagerOnly)
+                        Dojo Binaan Anda
+                    @elseif (auth()->user()->hasRole(['pengprov', 'admin_pengprov']) && ! auth()->user()->hasRole(['pb', 'super_admin']))
                         Wilayah {{ auth()->user()->province->name ?? '' }}
-                    @elseif (auth()->user()->role === 'pengcab')
+                    @elseif (auth()->user()->hasRole(['pengcab', 'admin_pengcab']) && ! auth()->user()->hasRole(['pb', 'super_admin']))
                         Cabang {{ auth()->user()->city->name ?? '' }}
                     @else
                         Pusat Kendali Data Dojo
@@ -20,6 +26,17 @@
 
     <div class="py-6 bg-slate-50 min-h-screen">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            @if (session('success'))
+                <div role="status" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if (session('error'))
+                <div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+                    {{ session('error') }}
+                </div>
+            @endif
 
             {{-- 1. NOTIFIKASI SK --}}
             @if ($warningDojos->count() > 0)
@@ -45,29 +62,35 @@
             @endif
 
             {{-- Compact filters; moved into a dialog on mobile. --}}
-            <div class="table-filter-host mb-3 rounded-xl border border-slate-200 bg-white p-3">
-                <form data-table-filters="true" action="{{ route('admin.dojos.index') }}" method="GET" class="table-filter-fields">
-                    <input type="search" name="search" value="{{ request('search') }}"
-                        placeholder="Cari nama dojo..." aria-label="Cari nama dojo">
-                    <select name="sk_status" aria-label="Status SK">
-                        <option value="">Semua status SK</option>
-                        <option value="active" @selected(request('sk_status') === 'active')>Aktif</option>
-                        <option value="expiring" @selected(request('sk_status') === 'expiring')>Hampir habis</option>
-                        <option value="expired" @selected(request('sk_status') === 'expired')>Demisioner</option>
-                    </select>
-                    <select name="city_id" aria-label="Wilayah dojo">
-                        <option value="">Semua wilayah</option>
-                        @foreach ($cities as $city)
-                            <option value="{{ $city->id }}" @selected((string) request('city_id') === (string) $city->id)>{{ $city->name }}</option>
-                        @endforeach
-                    </select>
-                    <button type="submit" class="btn btn-primary">Terapkan</button>
-                    <a href="{{ route('admin.dojos.index') }}" class="btn btn-secondary">Reset</a>
-                </form>
-            </div>
+            @if (! $isDojoManagerOnly || $dojos->total() > 1 || request()->filled('search') || request()->filled('sk_status'))
+                <div class="table-filter-host mb-3 rounded-xl border border-slate-200 bg-white p-3">
+                    <form data-table-filters="true" action="{{ route('admin.dojos.index') }}" method="GET" class="table-filter-fields">
+                        <input type="search" name="search" value="{{ request('search') }}"
+                            placeholder="Cari nama dojo..." aria-label="Cari nama dojo">
+                        <select name="sk_status" aria-label="Status SK">
+                            <option value="">Semua status SK</option>
+                            <option value="active" @selected(request('sk_status') === 'active')>Aktif</option>
+                            <option value="expiring" @selected(request('sk_status') === 'expiring')>Hampir habis</option>
+                            <option value="expired" @selected(request('sk_status') === 'expired')>Demisioner</option>
+                        </select>
+                        @if ($cities->isNotEmpty())
+                            <select name="city_id" aria-label="Wilayah dojo">
+                                <option value="">Semua wilayah</option>
+                                @foreach ($cities as $city)
+                                    <option value="{{ $city->id }}" @selected((string) request('city_id') === (string) $city->id)>{{ $city->name }}</option>
+                                @endforeach
+                            </select>
+                        @endif
+                        <button type="submit" class="btn btn-primary">Terapkan</button>
+                        <a href="{{ route('admin.dojos.index') }}" class="btn btn-secondary">Reset</a>
+                    </form>
+                </div>
+            @endif
 
-            <x-table-toolbar title="Daftar Dojo">
-                <x-button-add href="{{ route('admin.dojos.create') }}">Tambah Dojo</x-button-add>
+            <x-table-toolbar :title="$isDojoManagerOnly ? 'Dojo Binaan Anda' : 'Daftar Dojo'">
+                @if ($canManageStructure)
+                    <x-button-add href="{{ route('admin.dojos.create') }}">Tambah Dojo</x-button-add>
+                @endif
             </x-table-toolbar>
 
             {{-- 3. VIEW DESKTOP --}}
